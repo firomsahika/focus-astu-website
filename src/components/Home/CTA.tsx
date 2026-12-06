@@ -16,7 +16,7 @@ export default function CTA() {
           viewport={{ once: true }}
           className="text-4xl md:text-6xl font-black text-white mb-8"
         >
-          Ready to find your place?
+          Ready to find your place, fresh students?
         </motion.h2>
         <motion.p
           initial={{ opacity: 0 }}
@@ -25,7 +25,7 @@ export default function CTA() {
           transition={{ delay: 0.2 }}
           className="text-brand-cream/60 text-lg md:text-xl max-w-2xl mx-auto mb-12 font-medium"
         >
-          Whether you're a first-year student or a final-year senior, there's a chair waiting for you at our table.
+          If you&apos;re new to FOCUS ASTU Fellowship, you are warmly welcomed—register here and we will contact you.
         </motion.p>
         
         <motion.div

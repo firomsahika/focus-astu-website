@@ -4,13 +4,13 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import Link from "next/link"
 
-// Helper to generate random particles for the "Falling Grace" effect
+// Deterministic particles for the "Falling Grace" effect so SSR and client match
 const graceParticles = Array.from({ length: 30 }).map((_, i) => ({
   id: i,
-  left: `${Math.random() * 100}%`,
-  duration: Math.random() * 10 + 10, // Slow, graceful fall
-  delay: Math.random() * 10,
-  size: Math.random() * 4 + 1, // Varying sizes for depth
+  left: `${((i * 37 + 13) % 97) + ((i * 11) % 10) * 0.1}%`,
+  duration: ((i * 23 + 5) % 10) + 10, // Slow, graceful fall (10-19s)
+  delay: (i * 17 + 3) % 10,
+  size: ((i * 29 + 7) % 4) + 1.5, // Varying sizes for depth
 }));
 
 export default function Hero() {
@@ -91,7 +91,7 @@ export default function Hero() {
         >
           <p className="text-lg md:text-xl font-medium leading-snug font-serif italic text-center">
             <span className="bg-gradient-to-r from-white via-brand-gold/40 to-white bg-clip-text text-transparent">
-              "Instead, speaking the truth in love, we will grow to become in every respect the mature body of him who is the head, that is, Christ."
+              &ldquo;Instead, speaking the truth in love, we will grow to become in every respect the mature body of him who is the head, that is, Christ.&rdquo;
             </span>
           </p>
 
