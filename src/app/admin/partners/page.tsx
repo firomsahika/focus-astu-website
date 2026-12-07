@@ -6,11 +6,13 @@ import {
   Eye,
   EyeOff,
   Handshake,
+  Loader2,
   PlusCircle,
   QrCode,
   Search,
   Trash2,
 } from "lucide-react";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import {
   AFFILIATION_LABELS,
   FREQUENCY_META,
@@ -53,6 +55,7 @@ export default function AdminPartnersPage() {
   const [levelFilter, setLevelFilter] = useState<"all" | ParticipationLevel>("all");
   const [statusMessage, setStatusMessage] = useState("");
   const [showQrPanel, setShowQrPanel] = useState(false);
+  const [busyPartnerId, setBusyPartnerId] = useState<string | null>(null);
 
   // Quick contribution modal state
   const [logPartner, setLogPartner] = useState<AdminPartner | null>(null);
@@ -110,32 +113,42 @@ export default function AdminPartnersPage() {
       showInShowcase: boolean;
     }>
   ) {
-    const response = await fetch("/api/admin/partners", {
-      method: "PATCH",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, ...patch }),
-    });
+    setBusyPartnerId(id);
+    try {
+      const response = await fetch("/api/admin/partners", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
 
-    if (response.ok) {
-      setStatusMessage("Partner updated.");
-      await loadPartners();
+      if (response.ok) {
+        setStatusMessage("Partner updated.");
+        await loadPartners();
+      }
+    } finally {
+      setBusyPartnerId(null);
     }
   }
 
   async function deletePartner(id: string) {
     if (!window.confirm("Delete this partner and all their records?")) return;
 
-    const response = await fetch("/api/admin/partners", {
-      method: "DELETE",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
+    setBusyPartnerId(id);
+    try {
+      const response = await fetch("/api/admin/partners", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
 
-    if (response.ok) {
-      setStatusMessage("Partner deleted.");
-      await loadPartners();
+      if (response.ok) {
+        setStatusMessage("Partner deleted.");
+        await loadPartners();
+      }
+    } finally {
+      setBusyPartnerId(null);
     }
   }
 
@@ -182,7 +195,7 @@ export default function AdminPartnersPage() {
   }, [partners, search, levelFilter]);
 
   if (loading) {
-    return <div className="p-6 text-slate-300">Loading partners...</div>;
+    return <LoadingSpinner label="Loading partner directory..." />;
   }
 
   return (
@@ -325,15 +338,18 @@ export default function AdminPartnersPage() {
                   <td className="px-4 py-3">
                     <button
                       type="button"
+                      disabled={busyPartnerId === partner.id}
                       onClick={() =>
                         void updatePartner(partner.id, {
                           showInShowcase: !partner.showInShowcase,
                         })
                       }
                       title="Toggle public showcase visibility"
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-200 hover:border-brand-gold"
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-200 hover:border-brand-gold disabled:opacity-50"
                     >
-                      {partner.showInShowcase ? (
+                      {busyPartnerId === partner.id ? (
+                        <Loader2 size={13} className="animate-spin text-brand-gold" />
+                      ) : partner.showInShowcase ? (
                         <>
                           <Eye size={13} className="text-emerald-400" /> Visible
                         </>
@@ -360,12 +376,13 @@ export default function AdminPartnersPage() {
 
                       <select
                         value={partner.status}
+                        disabled={busyPartnerId === partner.id}
                         onChange={(e) =>
                           void updatePartner(partner.id, {
                             status: e.target.value as PartnerStatusValue,
                           })
                         }
-                        className="rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white"
+                        className="rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white disabled:opacity-50"
                       >
                         <option value="ACTIVE">Active</option>
                         <option value="PAUSED">Paused</option>
@@ -374,11 +391,16 @@ export default function AdminPartnersPage() {
 
                       <button
                         type="button"
+                        disabled={busyPartnerId === partner.id}
                         onClick={() => void deletePartner(partner.id)}
-                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-200 hover:bg-rose-500 hover:text-white"
+                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-200 hover:bg-rose-500 hover:text-white disabled:opacity-50"
                         aria-label="Delete partner"
                       >
-                        <Trash2 size={14} />
+                        {busyPartnerId === partner.id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={14} />
+                        )}
                       </button>
                     </div>
                   </td>
@@ -449,8 +471,9 @@ export default function AdminPartnersPage() {
               <button
                 type="submit"
                 disabled={submittingLog}
-                className="rounded-xl bg-brand-gold px-4 py-2 text-xs font-bold text-brand-navy"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gold px-4 py-2 text-xs font-bold text-brand-navy disabled:opacity-60"
               >
+                {submittingLog && <Loader2 size={14} className="animate-spin" />}
                 {submittingLog ? "Saving..." : "Verify & Save"}
               </button>
             </div>

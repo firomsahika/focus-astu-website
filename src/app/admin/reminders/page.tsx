@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BellRing, Mail, Send } from "lucide-react";
+import { BellRing, Loader2, Mail, Send } from "lucide-react";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import {
   FREQUENCY_META,
   formatEtb,
@@ -140,7 +141,7 @@ export default function AdminRemindersPage() {
   }
 
   if (loading) {
-    return <div className="p-6 text-slate-300">Loading reminders...</div>;
+    return <LoadingSpinner label="Loading reminders..." />;
   }
 
   return (
@@ -182,8 +183,8 @@ export default function AdminRemindersPage() {
             onClick={() => void sendBatch("DUE_REMINDER")}
             className="inline-flex items-center gap-2 rounded-xl bg-brand-gold px-4 py-2 text-xs font-bold text-brand-navy hover:bg-white disabled:opacity-60"
           >
-            <Mail size={14} />
-            Send Due Reminder ({selectedIds.length})
+            {sending ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+            {sending ? "Sending..." : `Send Due Reminder (${selectedIds.length})`}
           </button>
         </div>
       </div>
@@ -293,8 +294,9 @@ export default function AdminRemindersPage() {
           type="button"
           disabled={sending}
           onClick={() => void sendBatch("ENCOURAGEMENT")}
-          className="rounded-xl border border-brand-gold/50 bg-white/10 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-gold hover:text-brand-navy disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl border border-brand-gold/50 bg-white/10 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-gold hover:text-brand-navy disabled:opacity-60"
         >
+          {sending && <Loader2 size={14} className="animate-spin" />}
           {sending ? "Sending..." : "Send Encouragement Email"}
         </button>
       </div>

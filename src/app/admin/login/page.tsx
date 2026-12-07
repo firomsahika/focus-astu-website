@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -79,8 +79,9 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-brand-gold px-4 py-3 font-bold text-brand-navy transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-gold px-4 py-3 font-bold text-brand-navy transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-70"
           >
+            {loading && <Loader2 size={16} className="animate-spin" />}
             {loading ? "Signing in..." : "Login"}
           </button>
         </form>

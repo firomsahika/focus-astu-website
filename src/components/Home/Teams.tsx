@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import {
   Music, Flame, Palette, Heart, HandHelping,
   ScanEye, Users, BookOpen, GraduationCap,
-  Stethoscope, Globe, ChevronRight, Sparkles,
+  Stethoscope, Globe, ChevronRight, Sparkles, HandCoins,
   LucideIcon
 } from "lucide-react";
 
@@ -52,6 +52,11 @@ const DATA = {
       name: "Mission",
       icon: Globe,
       desc: "Coordinating Gospel missions and outreach in different places."
+    },
+    {
+      name: "Fundraising",
+      icon: HandCoins,
+      desc: "Raising funds and mobilizing financial partnerships to support missions, ministry needs, and grow the finances of FOCUS ASTU."
     },
   ]
 };

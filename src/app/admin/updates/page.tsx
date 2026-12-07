@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Megaphone, Settings, Trash2 } from "lucide-react";
+import { Loader2, Megaphone, Settings, Trash2 } from "lucide-react";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import {
   DEFAULT_PARTNERSHIP_CONFIG,
   UPDATE_CATEGORY_LABELS,
@@ -48,6 +49,7 @@ export default function AdminUpdatesPage() {
     DEFAULT_PARTNERSHIP_CONFIG.contactPhones
   );
   const [savingConfig, setSavingConfig] = useState(false);
+  const [busyUpdateId, setBusyUpdateId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
 
   const loadAll = useCallback(async () => {
@@ -152,27 +154,37 @@ export default function AdminUpdatesPage() {
   }
 
   async function togglePublished(update: UpdateRow) {
-    const response = await fetch("/api/admin/updates", {
-      method: "PATCH",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: update.id,
-        isPublished: !update.isPublished,
-      }),
-    });
-    if (response.ok) await loadAll();
+    setBusyUpdateId(update.id);
+    try {
+      const response = await fetch("/api/admin/updates", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: update.id,
+          isPublished: !update.isPublished,
+        }),
+      });
+      if (response.ok) await loadAll();
+    } finally {
+      setBusyUpdateId(null);
+    }
   }
 
   async function deleteUpdate(id: string) {
     if (!window.confirm("Delete this update?")) return;
-    const response = await fetch("/api/admin/updates", {
-      method: "DELETE",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    if (response.ok) await loadAll();
+    setBusyUpdateId(id);
+    try {
+      const response = await fetch("/api/admin/updates", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (response.ok) await loadAll();
+    } finally {
+      setBusyUpdateId(null);
+    }
   }
 
   async function handleSaveConfig(e: React.FormEvent) {
@@ -200,7 +212,7 @@ export default function AdminUpdatesPage() {
   }
 
   if (loading) {
-    return <div className="p-6 text-slate-300">Loading updates...</div>;
+    return <LoadingSpinner label="Loading updates & settings..." />;
   }
 
   return (
@@ -277,8 +289,9 @@ export default function AdminUpdatesPage() {
           <button
             type="submit"
             disabled={posting}
-            className="w-full rounded-xl bg-brand-gold px-4 py-3 text-sm font-bold text-brand-navy hover:bg-white"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-gold px-4 py-3 text-sm font-bold text-brand-navy hover:bg-white disabled:opacity-60"
           >
+            {posting && <Loader2 size={16} className="animate-spin" />}
             {posting ? "Publishing..." : "Publish Update"}
           </button>
         </form>
@@ -356,8 +369,9 @@ export default function AdminUpdatesPage() {
           <button
             type="submit"
             disabled={savingConfig}
-            className="w-full rounded-xl border border-brand-gold/50 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-brand-gold hover:text-brand-navy"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-gold/50 bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-brand-gold hover:text-brand-navy disabled:opacity-60"
           >
+            {savingConfig && <Loader2 size={16} className="animate-spin" />}
             {savingConfig ? "Saving..." : "Save Settings"}
           </button>
         </form>
@@ -393,22 +407,29 @@ export default function AdminUpdatesPage() {
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
+                    disabled={busyUpdateId === update.id}
                     onClick={() => void togglePublished(update)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${
                       update.isPublished
                         ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
                         : "border-slate-500/40 bg-slate-500/10 text-slate-300"
                     }`}
                   >
+                    {busyUpdateId === update.id && <Loader2 size={12} className="animate-spin" />}
                     {update.isPublished ? "Published" : "Draft"}
                   </button>
                   <button
                     type="button"
+                    disabled={busyUpdateId === update.id}
                     onClick={() => void deleteUpdate(update.id)}
-                    className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-200 hover:bg-rose-500 hover:text-white"
+                    className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-rose-200 hover:bg-rose-500 hover:text-white disabled:opacity-50"
                     aria-label="Delete update"
                   >
-                    <Trash2 size={14} />
+                    {busyUpdateId === update.id ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Trash2 size={14} />
+                    )}
                   </button>
                 </div>
               </div>

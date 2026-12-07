@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Download, Eye, HandCoins, X, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Eye, HandCoins, Loader2, X, XCircle } from "lucide-react";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import {
   formatEtb,
   type ContributionStatusValue,
@@ -57,6 +58,7 @@ export default function AdminContributionsPage() {
   const [referenceNumber, setReferenceNumber] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
 
   const loadData = useCallback(async () => {
@@ -124,16 +126,21 @@ export default function AdminContributionsPage() {
   }, [router]);
 
   async function handleReview(id: string, status: "VERIFIED" | "REJECTED") {
-    const response = await fetch("/api/admin/contributions", {
-      method: "PATCH",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
+    setReviewingId(id);
+    try {
+      const response = await fetch("/api/admin/contributions", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
 
-    if (response.ok) {
-      setFeedback(`Contribution marked ${status.toLowerCase()}.`);
-      await loadData();
+      if (response.ok) {
+        setFeedback(`Contribution marked ${status.toLowerCase()}.`);
+        await loadData();
+      }
+    } finally {
+      setReviewingId(null);
     }
   }
 
@@ -173,7 +180,7 @@ export default function AdminContributionsPage() {
   const pendingCount = contributions.filter((c) => c.status === "PENDING").length;
 
   if (loading) {
-    return <div className="p-6 text-slate-300">Loading contributions...</div>;
+    return <LoadingSpinner label="Loading contributions..." />;
   }
 
   return (
@@ -283,8 +290,9 @@ export default function AdminContributionsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-brand-gold px-5 py-2.5 text-xs font-bold text-brand-navy hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gold px-5 py-2.5 text-xs font-bold text-brand-navy hover:bg-white disabled:opacity-60"
           >
+            {saving && <Loader2 size={14} className="animate-spin" />}
             {saving ? "Recording..." : "Log & Verify"}
           </button>
         </div>
@@ -384,17 +392,29 @@ export default function AdminContributionsPage() {
                       <div className="inline-flex gap-2">
                         <button
                           type="button"
+                          disabled={reviewingId === item.id}
                           onClick={() => void handleReview(item.id, "VERIFIED")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500 hover:text-white"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500 hover:text-white disabled:opacity-50"
                         >
-                          <CheckCircle2 size={13} /> Verify
+                          {reviewingId === item.id ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <CheckCircle2 size={13} />
+                          )}{" "}
+                          Verify
                         </button>
                         <button
                           type="button"
+                          disabled={reviewingId === item.id}
                           onClick={() => void handleReview(item.id, "REJECTED")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500 hover:text-white"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500 hover:text-white disabled:opacity-50"
                         >
-                          <XCircle size={13} /> Reject
+                          {reviewingId === item.id ? (
+                            <Loader2 size={13} className="animate-spin" />
+                          ) : (
+                            <XCircle size={13} />
+                          )}{" "}
+                          Reject
                         </button>
                       </div>
                     ) : (

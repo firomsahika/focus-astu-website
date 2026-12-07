@@ -9,9 +9,11 @@ import {
   CheckCircle2,
   Eye,
   Landmark,
+  Loader2,
   Receipt,
   Settings2,
 } from "lucide-react";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 import {
   CONTRIBUTION_FREQUENCIES,
   FREQUENCY_META,
@@ -239,7 +241,7 @@ export default function PartnerManageClient() {
     return (
       <div className="min-h-screen bg-brand-navy px-6 py-36 text-white">
         <div className="mx-auto max-w-4xl rounded-3xl border border-white/10 bg-white/5 p-8">
-          Loading your partnership details...
+          <LoadingSpinner label="Loading your partnership details..." />
         </div>
       </div>
     );
@@ -415,8 +417,9 @@ export default function PartnerManageClient() {
             <button
               type="submit"
               disabled={submittingReceipt}
-              className="w-full rounded-xl bg-brand-gold px-4 py-3 text-sm font-bold text-brand-navy transition hover:bg-white disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-gold px-4 py-3 text-sm font-bold text-brand-navy transition hover:bg-white disabled:opacity-60"
             >
+              {submittingReceipt && <Loader2 size={16} className="animate-spin" />}
               {submittingReceipt ? "Uploading..." : "Upload Transaction Receipt"}
             </button>
           </form>
@@ -507,8 +510,9 @@ export default function PartnerManageClient() {
             <button
               type="submit"
               disabled={savingPledge}
-              className="w-full rounded-xl border border-brand-gold/50 bg-white/10 px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-gold hover:text-brand-navy disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-gold/50 bg-white/10 px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-gold hover:text-brand-navy disabled:opacity-60"
             >
+              {savingPledge && <Loader2 size={16} className="animate-spin" />}
               {savingPledge ? "Saving..." : "Save Partnership Settings"}
             </button>
           </form>

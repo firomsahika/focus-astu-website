@@ -12,6 +12,7 @@ import {
   HeartHandshake,
   Home,
   Landmark,
+  Loader2,
   Mail,
   Megaphone,
   Phone,
@@ -36,6 +37,7 @@ import {
 import { ParticipationBadge } from "@/components/Partnership/ParticipationBadge";
 import { PartnershipQrCard } from "@/components/Partnership/PartnershipQrCard";
 import { ReceiptUploadField } from "@/components/Partnership/ReceiptUploadField";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 type OverviewResponse = {
   success: boolean;
@@ -825,10 +827,11 @@ export default function PartnershipHub() {
                     disabled={submitting}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-navy px-6 py-4 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 disabled:opacity-60"
                   >
+                    {submitting && <Loader2 size={16} className="animate-spin" />}
                     {submitting
                       ? "Registering Partnership..."
                       : "Register Partnership Commitment"}
-                    <ArrowRight size={16} />
+                    {!submitting && <ArrowRight size={16} />}
                   </button>
                 </form>
               )}
@@ -898,8 +901,8 @@ export default function PartnershipHub() {
 
           <div className="mt-8">
             {loadingOverview ? (
-              <div className="rounded-3xl border border-white/10 bg-white/5 p-10 text-center text-slate-300">
-                Loading partner participation board...
+              <div className="rounded-3xl border border-white/10 bg-white/5 px-6">
+                <LoadingSpinner label="Loading partner participation board..." />
               </div>
             ) : filteredLeaderboard.length === 0 ? (
               <div className="rounded-3xl border border-white/10 bg-white/5 p-10 text-center text-slate-300">
