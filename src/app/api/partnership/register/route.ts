@@ -15,6 +15,10 @@ import {
   getAppBaseUrl,
   sendPartnershipEmail,
 } from "@/lib/email";
+import {
+  parseUploadedReceipt,
+  type ParsedReceiptUpload,
+} from "@/lib/receipt-server";
 
 async function sendAndLogWelcomeEmail(params: {
   partnerId: string;
@@ -67,8 +71,43 @@ async function sendAndLogWelcomeEmail(params: {
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const parsed = partnerRegistrationSchema.safeParse(body);
+    const contentType = request.headers.get("content-type") || "";
+    let rawPayload: Record<string, unknown> = {};
+    let uploadedReceipt: ParsedReceiptUpload | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      rawPayload = {
+        fullName: formData.get("fullName"),
+        email: formData.get("email"),
+        phoneNumber: formData.get("phoneNumber"),
+        tgUsername: formData.get("tgUsername") ?? "",
+        affiliation: formData.get("affiliation"),
+        graduationBatch: formData.get("graduationBatch") ?? "",
+        location: formData.get("location") ?? "",
+        frequency: formData.get("frequency"),
+        amountEtb: formData.get("amountEtb"),
+        isCustomAmount: formData.get("isCustomAmount") === "true",
+      };
+
+      try {
+        uploadedReceipt = await parseUploadedReceipt(formData.get("receipt"));
+      } catch (uploadError) {
+        return NextResponse.json(
+          {
+            error:
+              uploadError instanceof Error
+                ? uploadError.message
+                : "Invalid receipt file.",
+          },
+          { status: 400 }
+        );
+      }
+    } else {
+      rawPayload = await request.json();
+    }
+
+    const parsed = partnerRegistrationSchema.safeParse(rawPayload);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -142,15 +181,22 @@ export async function POST(request: Request) {
         startDate: now,
         nextDueDate,
         manageToken,
-        ...(data.initialReference
+        ...(uploadedReceipt
           ? {
               contributions: {
                 create: {
                   amountEtb: data.amountEtb,
                   method: "CBE",
-                  referenceNumber: data.initialReference,
                   status: "PENDING",
-                  note: "Submitted during partner registration",
+                  note: "Receipt uploaded during partner registration",
+                  receipt: {
+                    create: {
+                      fileName: uploadedReceipt.fileName,
+                      mimeType: uploadedReceipt.mimeType,
+                      sizeBytes: uploadedReceipt.sizeBytes,
+                      data: uploadedReceipt.data,
+                    },
+                  },
                 },
               },
             }

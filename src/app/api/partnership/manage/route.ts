@@ -10,6 +10,10 @@ import {
   getParticipationStatus,
 } from "@/lib/partnership";
 import { getOrCreatePartnershipConfig } from "@/lib/partnership-server";
+import {
+  parseUploadedReceipt,
+  type ParsedReceiptUpload,
+} from "@/lib/receipt-server";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +34,23 @@ export async function GET(request: Request) {
         where: { manageToken: token },
         include: {
           contributions: {
+            select: {
+              id: true,
+              amountEtb: true,
+              method: true,
+              referenceNumber: true,
+              paidAt: true,
+              status: true,
+              note: true,
+              receipt: {
+                select: {
+                  id: true,
+                  fileName: true,
+                  mimeType: true,
+                  sizeBytes: true,
+                },
+              },
+            },
             orderBy: { paidAt: "desc" },
             take: 25,
           },
@@ -93,7 +114,37 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    const body = await request.json();
+    const contentType = request.headers.get("content-type") || "";
+    let body: Record<string, unknown> = {};
+    let uploadedReceipt: ParsedReceiptUpload | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      body = {
+        action: formData.get("action") ?? "submit_receipt",
+        token: formData.get("token"),
+        amountEtb: formData.get("amountEtb"),
+        method: formData.get("method") ?? "CBE",
+        note: formData.get("note") ?? "",
+      };
+
+      try {
+        uploadedReceipt = await parseUploadedReceipt(formData.get("receipt"));
+      } catch (uploadError) {
+        return NextResponse.json(
+          {
+            error:
+              uploadError instanceof Error
+                ? uploadError.message
+                : "Invalid receipt file.",
+          },
+          { status: 400 }
+        );
+      }
+    } else {
+      body = await request.json();
+    }
+
     const action = body?.action as string | undefined;
 
     if (action === "submit_receipt") {
@@ -105,6 +156,13 @@ export async function PATCH(request: Request) {
               parsed.error.issues[0]?.message ||
               "Invalid transfer submission.",
           },
+          { status: 400 }
+        );
+      }
+
+      if (!uploadedReceipt) {
+        return NextResponse.json(
+          { error: "Please upload a screenshot or PDF of your transaction." },
           { status: 400 }
         );
       }
@@ -125,16 +183,33 @@ export async function PATCH(request: Request) {
           partnerId: partner.id,
           amountEtb: parsed.data.amountEtb,
           method: parsed.data.method,
-          referenceNumber: parsed.data.referenceNumber,
           note: parsed.data.note || null,
           status: "PENDING",
+          receipt: {
+            create: {
+              fileName: uploadedReceipt.fileName,
+              mimeType: uploadedReceipt.mimeType,
+              sizeBytes: uploadedReceipt.sizeBytes,
+              data: uploadedReceipt.data,
+            },
+          },
+        },
+        include: {
+          receipt: {
+            select: {
+              id: true,
+              fileName: true,
+              mimeType: true,
+              sizeBytes: true,
+            },
+          },
         },
       });
 
       return NextResponse.json({
         success: true,
         message:
-          "Transfer reference submitted. Our team will verify it shortly—thank you!",
+          "Transaction receipt uploaded. Our team will verify it shortly—thank you!",
         contribution,
       });
     }

@@ -27,6 +27,14 @@ export async function GET() {
             frequency: true,
           },
         },
+        receipt: {
+          select: {
+            id: true,
+            fileName: true,
+            mimeType: true,
+            sizeBytes: true,
+          },
+        },
       },
       orderBy: [{ status: "asc" }, { paidAt: "desc" }],
     });

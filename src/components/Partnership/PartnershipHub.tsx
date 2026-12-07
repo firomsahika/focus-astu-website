@@ -35,6 +35,7 @@ import {
 } from "@/lib/partnership";
 import { ParticipationBadge } from "@/components/Partnership/ParticipationBadge";
 import { PartnershipQrCard } from "@/components/Partnership/PartnershipQrCard";
+import { ReceiptUploadField } from "@/components/Partnership/ReceiptUploadField";
 
 type OverviewResponse = {
   success: boolean;
@@ -117,7 +118,7 @@ export default function PartnershipHub() {
     useState<PartnerAffiliationValue>("ALUMNI");
   const [graduationBatch, setGraduationBatch] = useState("");
   const [location, setLocation] = useState("");
-  const [initialReference, setInitialReference] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
@@ -203,22 +204,27 @@ export default function PartnershipHub() {
 
     setSubmitting(true);
     try {
+      const formData = new FormData();
+      formData.append("fullName", fullName);
+      formData.append("email", email);
+      formData.append("phoneNumber", phoneNumber);
+      formData.append("tgUsername", tgUsername);
+      formData.append("affiliation", affiliation);
+      formData.append("graduationBatch", graduationBatch);
+      formData.append("location", location);
+      formData.append("frequency", frequency);
+      formData.append("amountEtb", String(Math.round(effectiveAmount)));
+      formData.append(
+        "isCustomAmount",
+        selectedPreset === "OTHER" ? "true" : "false"
+      );
+      if (receiptFile) {
+        formData.append("receipt", receiptFile);
+      }
+
       const response = await fetch("/api/partnership/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName,
-          email,
-          phoneNumber,
-          tgUsername,
-          affiliation,
-          graduationBatch,
-          location,
-          frequency,
-          amountEtb: Math.round(effectiveAmount),
-          isCustomAmount: selectedPreset === "OTHER",
-          initialReference,
-        }),
+        body: formData,
       });
 
       const data = await response.json();
@@ -234,7 +240,7 @@ export default function PartnershipHub() {
       setTgUsername("");
       setGraduationBatch("");
       setLocation("");
-      setInitialReference("");
+      setReceiptFile(null);
       void fetchOverview();
     } catch {
       setFormError("Network error while registering. Please try again.");
@@ -778,15 +784,12 @@ export default function PartnershipHub() {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-1.5 block text-sm font-semibold text-brand-navy">
-                        CBE Transfer Reference (Optional if already sent)
-                      </label>
-                      <input
-                        type="text"
-                        value={initialReference}
-                        onChange={(e) => setInitialReference(e.target.value)}
-                        placeholder="e.g. FT24... (optional)"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-brand-navy outline-none focus:border-brand-gold"
+                      <ReceiptUploadField
+                        label="Transaction Screenshot / Receipt (if already paid)"
+                        file={receiptFile}
+                        onFileChange={setReceiptFile}
+                        onError={setFormError}
+                        theme="light"
                       />
                     </div>
                   </div>

@@ -70,10 +70,6 @@ export const partnerReceiptSubmissionSchema = z.object({
     .min(50, "Minimum contribution is 50 ETB.")
     .max(10000000, "Please enter a valid ETB amount."),
   method: z.enum(["CBE", "CASH", "OTHER"]).default("CBE"),
-  referenceNumber: z
-    .string()
-    .trim()
-    .min(3, "Please enter your transfer reference or receipt note."),
   note: z.string().trim().max(500).optional().default(""),
 });
 

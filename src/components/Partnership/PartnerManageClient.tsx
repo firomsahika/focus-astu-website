@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
+  Eye,
   Landmark,
   Receipt,
   Settings2,
@@ -22,6 +23,7 @@ import {
   type PaymentMethodValue,
 } from "@/lib/partnership";
 import { ParticipationBadge } from "@/components/Partnership/ParticipationBadge";
+import { ReceiptUploadField } from "@/components/Partnership/ReceiptUploadField";
 
 type ManagePayload = {
   partner: {
@@ -49,6 +51,12 @@ type ManagePayload = {
       paidAt: string;
       status: ContributionStatusValue;
       note: string | null;
+      receipt?: {
+        id: string;
+        fileName: string;
+        mimeType: string;
+        sizeBytes: number;
+      } | null;
     }>;
   };
   bankConfig: {
@@ -77,7 +85,7 @@ export default function PartnerManageClient() {
   // Transfer receipt state
   const [receiptAmount, setReceiptAmount] = useState<string>("");
   const [receiptMethod, setReceiptMethod] = useState<PaymentMethodValue>("CBE");
-  const [referenceNumber, setReferenceNumber] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptNote, setReceiptNote] = useState("");
   const [submittingReceipt, setSubmittingReceipt] = useState(false);
   const [receiptFeedback, setReceiptFeedback] = useState("");
@@ -183,21 +191,26 @@ export default function PartnerManageClient() {
 
   async function handleSubmitReceipt(e: React.FormEvent) {
     e.preventDefault();
+    if (!receiptFile) {
+      setReceiptFeedback("Please upload a screenshot or PDF of your transaction.");
+      return;
+    }
+
     setSubmittingReceipt(true);
     setReceiptFeedback("");
 
     try {
+      const formData = new FormData();
+      formData.append("action", "submit_receipt");
+      formData.append("token", token);
+      formData.append("amountEtb", String(Number(receiptAmount)));
+      formData.append("method", receiptMethod);
+      formData.append("note", receiptNote);
+      formData.append("receipt", receiptFile);
+
       const response = await fetch("/api/partnership/manage", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "submit_receipt",
-          token,
-          amountEtb: Number(receiptAmount),
-          method: receiptMethod,
-          referenceNumber,
-          note: receiptNote,
-        }),
+        body: formData,
       });
       const json = await response.json();
       if (!response.ok) {
@@ -206,9 +219,9 @@ export default function PartnerManageClient() {
       }
 
       setReceiptFeedback(
-        json.message || "Transfer submitted for verification."
+        json.message || "Transfer receipt uploaded for verification."
       );
-      setReferenceNumber("");
+      setReceiptFile(null);
       setReceiptNote("");
       await loadManageData();
     } catch {
@@ -328,9 +341,9 @@ export default function PartnerManageClient() {
               </h2>
             </div>
             <p className="text-xs text-slate-300">
-              Already transferred to CBE {bankConfig.accountNumber}? Submit your
-              transaction reference so leadership can verify and update your
-              participation badge.
+              Already transferred to CBE {bankConfig.accountNumber}? Upload a
+              screenshot or PDF of your transaction so leadership can verify and
+              update your participation badge.
             </p>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -366,19 +379,14 @@ export default function PartnerManageClient() {
               </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-300">
-                Transaction Reference / Receipt Note
-              </label>
-              <input
-                type="text"
-                required
-                value={referenceNumber}
-                onChange={(e) => setReferenceNumber(e.target.value)}
-                placeholder="e.g. FT24123ABC99"
-                className="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-gold"
-              />
-            </div>
+            <ReceiptUploadField
+              label="Transaction Screenshot / Receipt"
+              required
+              file={receiptFile}
+              onFileChange={setReceiptFile}
+              onError={setReceiptFeedback}
+              theme="dark"
+            />
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-300">
@@ -405,7 +413,7 @@ export default function PartnerManageClient() {
               disabled={submittingReceipt}
               className="w-full rounded-xl bg-brand-gold px-4 py-3 text-sm font-bold text-brand-navy transition hover:bg-white disabled:opacity-60"
             >
-              {submittingReceipt ? "Submitting..." : "Submit Transfer Reference"}
+              {submittingReceipt ? "Uploading..." : "Upload Transaction Receipt"}
             </button>
           </form>
 
@@ -497,7 +505,8 @@ export default function PartnerManageClient() {
           {partner.contributions.length === 0 ? (
             <p className="text-sm text-slate-400">
               No contributions logged yet. Once you transfer to CBE{" "}
-              {bankConfig.accountNumber}, submit the reference above.
+              {bankConfig.accountNumber}, upload your transaction screenshot
+              above.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -507,7 +516,7 @@ export default function PartnerManageClient() {
                     <th className="py-2 pr-4">Date</th>
                     <th className="py-2 pr-4">Amount</th>
                     <th className="py-2 pr-4">Method</th>
-                    <th className="py-2 pr-4">Reference</th>
+                    <th className="py-2 pr-4">Receipt</th>
                     <th className="py-2">Status</th>
                   </tr>
                 </thead>
@@ -522,7 +531,18 @@ export default function PartnerManageClient() {
                       </td>
                       <td className="py-3 pr-4">{item.method}</td>
                       <td className="py-3 pr-4 text-slate-300">
-                        {item.referenceNumber || "—"}
+                        {item.receipt ? (
+                          <a
+                            href={`/api/partnership/receipt?id=${encodeURIComponent(item.id)}&token=${encodeURIComponent(token)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs font-semibold text-brand-gold hover:border-brand-gold"
+                          >
+                            <Eye size={12} /> View Receipt
+                          </a>
+                        ) : (
+                          item.referenceNumber || "—"
+                        )}
                       </td>
                       <td className="py-3">
                         <span

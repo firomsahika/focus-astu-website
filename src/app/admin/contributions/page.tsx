@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, HandCoins, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Eye, HandCoins, X, XCircle } from "lucide-react";
 import {
   formatEtb,
   type ContributionStatusValue,
@@ -18,6 +18,12 @@ type ContributionRow = {
   status: ContributionStatusValue;
   note: string | null;
   verifiedByEmail: string | null;
+  receipt?: {
+    id: string;
+    fileName: string;
+    mimeType: string;
+    sizeBytes: number;
+  } | null;
   partner: {
     id: string;
     fullName: string;
@@ -40,6 +46,9 @@ export default function AdminContributionsPage() {
   const [statusFilter, setStatusFilter] = useState<
     "ALL" | ContributionStatusValue
   >("ALL");
+  const [previewReceipt, setPreviewReceipt] = useState<ContributionRow | null>(
+    null
+  );
 
   // Manual entry form
   const [partnerId, setPartnerId] = useState("");
@@ -311,7 +320,7 @@ export default function AdminContributionsPage() {
             <tr>
               <th className="px-4 py-3">Partner</th>
               <th className="px-4 py-3">Amount</th>
-              <th className="px-4 py-3">Method &amp; Ref</th>
+              <th className="px-4 py-3">Method &amp; Receipt</th>
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Verify</th>
@@ -340,9 +349,19 @@ export default function AdminContributionsPage() {
                   </td>
                   <td className="px-4 py-3 text-xs">
                     <p>{item.method}</p>
-                    <p className="text-slate-400">
-                      {item.referenceNumber || "—"}
-                    </p>
+                    {item.receipt ? (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewReceipt(item)}
+                        className="mt-1 inline-flex items-center gap-1 rounded-lg border border-brand-gold/40 bg-brand-gold/10 px-2 py-1 text-[11px] font-semibold text-brand-gold hover:bg-brand-gold hover:text-brand-navy"
+                      >
+                        <Eye size={12} /> View Receipt
+                      </button>
+                    ) : (
+                      <p className="text-slate-400">
+                        {item.referenceNumber || "—"}
+                      </p>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {new Date(item.paidAt).toLocaleDateString()}
@@ -390,6 +409,93 @@ export default function AdminContributionsPage() {
           </tbody>
         </table>
       </div>
+
+      {previewReceipt?.receipt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={() => setPreviewReceipt(null)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-white/15 bg-slate-900 p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPreviewReceipt(null)}
+              aria-label="Close receipt preview"
+              className="absolute right-4 top-4 rounded-full border border-white/15 bg-white/5 p-2 text-slate-300 hover:text-white"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="mb-4 pr-10">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
+                Transaction Receipt
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-white">
+                {previewReceipt.partner.fullName} —{" "}
+                {formatEtb(previewReceipt.amountEtb)}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {previewReceipt.receipt.fileName} ·{" "}
+                {new Date(previewReceipt.paidAt).toLocaleString()}
+              </p>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950 p-2">
+              {previewReceipt.receipt.mimeType === "application/pdf" ? (
+                <iframe
+                  src={`/api/admin/contributions/${encodeURIComponent(previewReceipt.id)}/receipt`}
+                  title="Contribution receipt PDF"
+                  className="h-[60vh] w-full rounded-xl bg-white"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/admin/contributions/${encodeURIComponent(previewReceipt.id)}/receipt`}
+                  alt="Uploaded contribution receipt"
+                  className="mx-auto max-h-[60vh] rounded-xl object-contain"
+                />
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <a
+                href={`/api/admin/contributions/${encodeURIComponent(previewReceipt.id)}/receipt`}
+                download={previewReceipt.receipt.fileName}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:border-brand-gold"
+              >
+                <Download size={14} /> Download File
+              </a>
+
+              {previewReceipt.status === "PENDING" && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleReview(previewReceipt.id, "VERIFIED");
+                      setPreviewReceipt(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-400"
+                  >
+                    <CheckCircle2 size={14} /> Verify
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleReview(previewReceipt.id, "REJECTED");
+                      setPreviewReceipt(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl bg-rose-500 px-4 py-2 text-xs font-bold text-white hover:bg-rose-400"
+                  >
+                    <XCircle size={14} /> Reject
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
