@@ -182,7 +182,7 @@ function CoordinatorCard({ item, index }: ComponentProps) {
         </div>
         <div>
           <h3 className="text-2xl font-black text-white mb-3 flex items-center gap-3 italic uppercase">
-            {item.name} <span className="text-[10px] not-italic tracking-[0.3em] text-brand-gold bg-brand-gold/10 px-2 py-1 rounded">Office</span>
+            {item.name} <span className="text-[10px] not-italic tracking-[0.3em] text-brand-gold bg-brand-gold/10 px-2 py-1 rounded">Coordinators</span>
           </h3>
           <p className="text-brand-cream/70 leading-relaxed font-medium text-sm md:text-base">
             {item.desc}
