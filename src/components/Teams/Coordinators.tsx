@@ -58,7 +58,7 @@ export default function Coordinators() {
                     <h2 className="text-brand-gold font-black tracking-[0.4em] text-[10px] uppercase mb-4 text-center md:text-left">
                         Structural Leadership
                     </h2>
-                    <h3 className="text-4xl md:text-5xl font-black tracking-tighter text-center md:text-left">
+                    <h3 className="text-3xl md:text-4xl font-black tracking-tight text-center md:text-left">
                         The <span className="text-brand-gold italic">Coordinators</span>
                     </h3>
                 </div>

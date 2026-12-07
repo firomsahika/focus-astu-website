@@ -299,7 +299,7 @@ export default function PartnershipHub() {
               </span>
             </div>
 
-            <h1 className="text-4xl font-black leading-[1.08] tracking-tight sm:text-6xl">
+            <h1 className="text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl md:text-5xl">
               A Small Contribution,{" "}
               <span className="text-brand-gold">A Greater Impact!</span>
             </h1>

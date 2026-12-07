@@ -89,7 +89,7 @@ export default function FellowshipStructure() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.1 }}
-                className="text-4xl md:text-5xl font-black text-white"
+                className="text-3xl md:text-4xl font-black text-white"
               >
                 Our <span className="text-brand-gold italic">Teams</span>
               </motion.h2>
@@ -123,7 +123,7 @@ export default function FellowshipStructure() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.1 }}
-                className="text-4xl md:text-5xl font-black text-white"
+                className="text-3xl md:text-4xl font-black text-white"
               >
                 Our <span className="text-brand-gold italic">Coordinators</span>
               </motion.h2>

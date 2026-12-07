@@ -40,7 +40,7 @@ export default function Agape() {
                     {/* Content Side */}
                     <div className="w-full lg:w-1/2">
                         <span className="text-brand-gold font-black tracking-[0.4em] text-[10px] uppercase mb-4 block">The Signature Project</span>
-                        <h2 className="text-4xl md:text-6xl font-black text-brand-navy tracking-tighter mb-6">
+                        <h2 className="text-3xl md:text-4xl font-black text-brand-navy tracking-tight mb-6">
                             PROJECT <span className="text-brand-gold italic">AGAPE</span>
                         </h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

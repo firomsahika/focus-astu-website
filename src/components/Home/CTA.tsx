@@ -14,7 +14,7 @@ export default function CTA() {
           initial={{ opacity: 0, scale: 0.9 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true }}
-          className="text-4xl md:text-6xl font-black text-white mb-8"
+          className="text-3xl md:text-4xl font-black text-white mb-6"
         >
           Ready to find your place, fresh students?
         </motion.h2>

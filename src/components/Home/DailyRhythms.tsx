@@ -55,7 +55,7 @@ export default function DailyRhythms() {
             <motion.h2
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              className="text-5xl md:text-7xl font-black text-brand-navy tracking-tighter leading-[0.9]"
+              className="text-3xl md:text-4xl font-black text-brand-navy tracking-tight leading-tight"
             >
               Our Sacred <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-navy via-brand-gold to-brand-navy">Rhythms.</span>

@@ -42,7 +42,7 @@ export default function ContactCTA() {
                         viewport={{ once: true }}
                     >
                         <MessageCircle className="mx-auto text-brand-gold mb-8" size={48} />
-                        <h2 className="text-4xl md:text-6xl font-black text-brand-navy tracking-tighter mb-8">
+                        <h2 className="text-3xl md:text-4xl font-black text-brand-navy tracking-tight mb-6">
                             COME, LET’S WORSHIP <span className="text-brand-gold italic">TOGETHER</span>
                         </h2>
                         <p className="text-brand-navy/60 text-lg mb-12 font-medium">

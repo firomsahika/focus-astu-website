@@ -32,7 +32,7 @@ export default function FridayGallery() {
             <div className="container mx-auto px-6">
                 <div className="mb-12 border-l-4 border-brand-gold pl-6">
                     <span className="text-brand-gold font-black tracking-[0.4em] text-[10px] uppercase">Weekly Gathering</span>
-                    <h2 className="text-4xl md:text-5xl font-black text-brand-navy tracking-tighter mt-1 italic">
+                    <h2 className="text-3xl md:text-4xl font-black text-brand-navy tracking-tight mt-1 italic">
                         FRIDAY <span className="text-brand-gold not-italic">PROGRAMS</span>
                     </h2>
                 </div>

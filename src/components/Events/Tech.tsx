@@ -15,8 +15,8 @@ export default function Tech() {
                 <div className="max-w-4xl mx-auto">
                     <div className="flex flex-col md:flex-row items-center gap-12 bg-brand-navy/80 backdrop-blur-xl p-10 md:p-16 rounded-[4rem] border border-white/10">
                         <div className="md:w-1/2">
-                            <h2 className="text-5xl font-black tracking-tighter mb-6 leading-none">
-                                TECH <br /> <span className="text-brand-gold italic text-6xl">EXCELLENCE</span>
+                            <h2 className="text-3xl md:text-4xl font-black tracking-tight mb-6 leading-tight">
+                                TECH <br /> <span className="text-brand-gold italic">EXCELLENCE</span>
                             </h2>
                             <p className="text-brand-cream/40 text-xs font-bold uppercase tracking-widest leading-loose mb-8">
                                 Innovating for the Kingdom.

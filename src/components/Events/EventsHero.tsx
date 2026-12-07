@@ -68,7 +68,7 @@ export default function EventsHero() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="text-6xl md:text-[9rem] font-black text-white tracking-tighter leading-[0.85] mb-8"
+                    className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight leading-tight mb-6"
                 >
                     OUR <span className="text-brand-gold italic block md:inline">EVENTS</span>
                 </motion.h1>
