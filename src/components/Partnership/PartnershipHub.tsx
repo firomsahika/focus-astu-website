@@ -118,6 +118,7 @@ export default function PartnershipHub() {
     useState<PartnerAffiliationValue>("ALUMNI");
   const [graduationBatch, setGraduationBatch] = useState("");
   const [location, setLocation] = useState("");
+  const [showInShowcase, setShowInShowcase] = useState(true);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
@@ -218,6 +219,7 @@ export default function PartnershipHub() {
         "isCustomAmount",
         selectedPreset === "OTHER" ? "true" : "false"
       );
+      formData.append("showInShowcase", showInShowcase ? "true" : "false");
       if (receiptFile) {
         formData.append("receipt", receiptFile);
       }
@@ -240,6 +242,7 @@ export default function PartnershipHub() {
       setTgUsername("");
       setGraduationBatch("");
       setLocation("");
+      setShowInShowcase(true);
       setReceiptFile(null);
       void fetchOverview();
     } catch {
@@ -794,13 +797,22 @@ export default function PartnershipHub() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs leading-5 text-slate-600">
-                    Your name and participation status will appear on the public{" "}
-                    <strong className="text-brand-navy">
-                      Partner Participation Board
-                    </strong>{" "}
-                    (your contribution amount is never shown publicly).
-                  </div>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs leading-5 text-slate-600">
+                    <input
+                      type="checkbox"
+                      checked={showInShowcase}
+                      onChange={(e) => setShowInShowcase(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-brand-navy focus:ring-brand-gold"
+                    />
+                    <span>
+                      Show my name and participation status on the public{" "}
+                      <strong className="text-brand-navy">
+                        Partner Participation Board
+                      </strong>{" "}
+                      (your contribution amount is never shown publicly). Uncheck
+                      to keep your partnership private to leadership only.
+                    </span>
+                  </label>
 
                   {formError && (
                     <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

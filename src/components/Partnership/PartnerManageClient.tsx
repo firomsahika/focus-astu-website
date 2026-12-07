@@ -79,6 +79,7 @@ export default function PartnerManageClient() {
   const [frequency, setFrequency] =
     useState<ContributionFrequencyValue>("MONTHLY");
   const [amountEtb, setAmountEtb] = useState<number>(500);
+  const [showInShowcase, setShowInShowcase] = useState<boolean>(true);
   const [savingPledge, setSavingPledge] = useState(false);
   const [pledgeFeedback, setPledgeFeedback] = useState("");
 
@@ -112,6 +113,7 @@ export default function PartnerManageClient() {
       setData(json as ManagePayload);
       setFrequency(json.partner.frequency);
       setAmountEtb(json.partner.amountEtb);
+      setShowInShowcase(Boolean(json.partner.showInShowcase));
       setReceiptAmount(String(json.partner.amountEtb));
       setError("");
     } catch {
@@ -146,6 +148,7 @@ export default function PartnerManageClient() {
         setData(json as ManagePayload);
         setFrequency(json.partner.frequency);
         setAmountEtb(json.partner.amountEtb);
+        setShowInShowcase(Boolean(json.partner.showInShowcase));
         setReceiptAmount(String(json.partner.amountEtb));
         setError("");
       } catch {
@@ -173,6 +176,7 @@ export default function PartnerManageClient() {
           token,
           frequency,
           amountEtb,
+          showInShowcase,
         }),
       });
       const json = await response.json();
@@ -480,6 +484,19 @@ export default function PartnerManageClient() {
                 className="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-gold"
               />
             </div>
+
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
+              <input
+                type="checkbox"
+                checked={showInShowcase}
+                onChange={(e) => setShowInShowcase(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-white/20 bg-slate-900 text-brand-gold focus:ring-brand-gold"
+              />
+              <span>
+                Show my name on the public Partner Participation Board (amounts
+                are always private)
+              </span>
+            </label>
 
             {pledgeFeedback && (
               <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">

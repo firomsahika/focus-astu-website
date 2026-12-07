@@ -88,6 +88,9 @@ export async function POST(request: Request) {
         frequency: formData.get("frequency"),
         amountEtb: formData.get("amountEtb"),
         isCustomAmount: formData.get("isCustomAmount") === "true",
+        showInShowcase: formData.has("showInShowcase")
+          ? formData.get("showInShowcase") === "true"
+          : true,
       };
 
       try {

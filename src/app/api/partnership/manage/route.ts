@@ -253,6 +253,7 @@ export async function PATCH(request: Request) {
         frequency: nextFrequency,
         amountEtb: nextAmount,
         isCustomAmount,
+        showInShowcase: parsed.data.showInShowcase ?? existing.showInShowcase,
         ...(frequencyChanged
           ? {
               nextDueDate: calculateNextDueDate(

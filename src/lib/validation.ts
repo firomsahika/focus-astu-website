@@ -60,6 +60,7 @@ export const partnerManageUpdateSchema = z.object({
     .max(10000000, "Please enter a valid ETB amount.")
     .optional(),
   isCustomAmount: z.boolean().optional(),
+  showInShowcase: z.boolean().optional(),
 });
 
 export const partnerReceiptSubmissionSchema = z.object({

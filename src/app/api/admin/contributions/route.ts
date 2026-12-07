@@ -83,25 +83,30 @@ export async function POST(request: Request) {
     const paidAt = parsed.data.paidAt ? new Date(parsed.data.paidAt) : new Date();
     const validPaidAt = Number.isNaN(paidAt.getTime()) ? new Date() : paidAt;
 
-    const contribution = await prisma.contribution.create({
-      data: {
-        partnerId: partner.id,
-        amountEtb: parsed.data.amountEtb,
-        method: parsed.data.method,
-        referenceNumber: parsed.data.referenceNumber || null,
-        note: parsed.data.note || null,
-        paidAt: validPaidAt,
-        status: "VERIFIED",
-        verifiedByEmail: admin.email,
-        verifiedAt: new Date(),
-      },
-    });
+    const contribution = await prisma.$transaction(async (tx) => {
+      const created = await tx.contribution.create({
+        data: {
+          partnerId: partner.id,
+          amountEtb: parsed.data.amountEtb,
+          method: parsed.data.method,
+          referenceNumber: parsed.data.referenceNumber || null,
+          note: parsed.data.note || null,
+          paidAt: validPaidAt,
+          status: "VERIFIED",
+          verifiedByEmail: admin.email,
+          verifiedAt: new Date(),
+        },
+      });
 
-    await applyVerifiedContributionToPartner({
-      partnerId: partner.id,
-      paidAt: validPaidAt,
-      frequency: partner.frequency,
-      currentNextDueDate: partner.nextDueDate,
+      await applyVerifiedContributionToPartner({
+        partnerId: partner.id,
+        paidAt: validPaidAt,
+        frequency: partner.frequency,
+        currentNextDueDate: partner.nextDueDate,
+        tx,
+      });
+
+      return created;
     });
 
     return NextResponse.json(
@@ -152,24 +157,40 @@ export async function PATCH(request: Request) {
 
     const wasAlreadyVerified = existing.status === "VERIFIED";
 
-    const updated = await prisma.contribution.update({
-      where: { id: existing.id },
-      data: {
-        status: parsed.data.status,
-        note: parsed.data.note ?? existing.note,
-        verifiedByEmail: admin.email,
-        verifiedAt: new Date(),
-      },
-    });
-
-    if (parsed.data.status === "VERIFIED" && !wasAlreadyVerified) {
-      await applyVerifiedContributionToPartner({
-        partnerId: existing.partnerId,
-        paidAt: existing.paidAt,
-        frequency: existing.partner.frequency,
-        currentNextDueDate: existing.partner.nextDueDate,
+    const updated = await prisma.$transaction(async (tx) => {
+      const next = await tx.contribution.update({
+        where: { id: existing.id },
+        data: {
+          status: parsed.data.status,
+          note: parsed.data.note ?? existing.note,
+          verifiedByEmail: admin.email,
+          verifiedAt: new Date(),
+        },
       });
-    }
+
+      if (parsed.data.status === "VERIFIED" && !wasAlreadyVerified) {
+        await applyVerifiedContributionToPartner({
+          partnerId: existing.partnerId,
+          paidAt: existing.paidAt,
+          frequency: existing.partner.frequency,
+          currentNextDueDate: existing.partner.nextDueDate,
+          tx,
+        });
+      } else if (
+        parsed.data.status === "REJECTED" &&
+        wasAlreadyVerified &&
+        existing.partner.verifiedContributionsCount > 0
+      ) {
+        await tx.partner.update({
+          where: { id: existing.partnerId },
+          data: {
+            verifiedContributionsCount: { decrement: 1 },
+          },
+        });
+      }
+
+      return next;
+    });
 
     return NextResponse.json({
       success: true,

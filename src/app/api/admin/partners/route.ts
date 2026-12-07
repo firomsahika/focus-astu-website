@@ -18,7 +18,26 @@ export async function GET() {
 
   try {
     const partners = await prisma.partner.findMany({
-      include: {
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phoneNumber: true,
+        tgUsername: true,
+        affiliation: true,
+        graduationBatch: true,
+        location: true,
+        frequency: true,
+        amountEtb: true,
+        isCustomAmount: true,
+        status: true,
+        showInShowcase: true,
+        startDate: true,
+        nextDueDate: true,
+        lastContributionAt: true,
+        verifiedContributionsCount: true,
+        createdAt: true,
+        updatedAt: true,
         contributions: {
           orderBy: { paidAt: "desc" },
           take: 5,

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   calculateNextDueDate,
@@ -36,14 +37,16 @@ export async function applyVerifiedContributionToPartner(params: {
   paidAt: Date;
   frequency: ContributionFrequencyValue;
   currentNextDueDate: Date;
+  tx?: Prisma.TransactionClient;
 }) {
+  const db = params.tx ?? prisma;
   const anchorDate =
     params.paidAt > params.currentNextDueDate
       ? params.paidAt
       : params.currentNextDueDate;
   const nextDueDate = calculateNextDueDate(anchorDate, params.frequency);
 
-  return prisma.partner.update({
+  return db.partner.update({
     where: { id: params.partnerId },
     data: {
       status: "ACTIVE",
