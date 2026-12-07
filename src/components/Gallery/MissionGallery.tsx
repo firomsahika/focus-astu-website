@@ -32,7 +32,7 @@ export default function MissionGallery() {
             <div className="container mx-auto px-6">
                 <div className="mb-12 text-center md:text-left">
                     <span className="text-brand-gold font-black tracking-[0.4em] text-[10px] uppercase">The Great Commission</span>
-                    <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter mt-1 uppercase">
+                    <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mt-1 uppercase">
                         ON <span className="text-brand-gold italic">MISSION</span>
                     </h2>
                 </div>

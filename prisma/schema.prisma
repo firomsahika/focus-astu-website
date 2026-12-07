@@ -27,3 +27,154 @@ model Admin {
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 }
+
+enum PartnerAffiliation {
+  ALUMNI
+  SUPPORTER
+}
+
+enum ContributionFrequency {
+  MONTHLY
+  EVERY_3_MONTHS
+  EVERY_6_MONTHS
+  YEARLY
+}
+
+enum PartnerStatus {
+  ACTIVE
+  PAUSED
+  INACTIVE
+}
+
+enum PaymentMethod {
+  CBE
+  CASH
+  OTHER
+}
+
+enum ContributionStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ReminderChannel {
+  EMAIL
+}
+
+enum ReminderType {
+  WELCOME
+  UPCOMING
+  DUE
+  ENCOURAGEMENT
+}
+
+enum ReminderDeliveryStatus {
+  SENT
+  FAILED
+}
+
+enum UpdateCategory {
+  ANNOUNCEMENT
+  MINISTRY_ACTIVITY
+  MILESTONE
+}
+
+model Partner {
+  id                         String                @id @default(cuid())
+  fullName                   String
+  email                      String
+  phoneNumber                String
+  tgUsername                 String?
+  affiliation                PartnerAffiliation    @default(ALUMNI)
+  graduationBatch            String?
+  location                   String?
+  frequency                  ContributionFrequency
+  amountEtb                  Int
+  isCustomAmount             Boolean               @default(false)
+  status                     PartnerStatus         @default(ACTIVE)
+  showInShowcase             Boolean               @default(true)
+  startDate                  DateTime              @default(now())
+  nextDueDate                DateTime
+  lastContributionAt         DateTime?
+  verifiedContributionsCount Int                   @default(0)
+  manageToken                String                @unique
+  contributions              Contribution[]
+  reminders                  ReminderLog[]
+  createdAt                  DateTime              @default(now())
+  updatedAt                  DateTime              @updatedAt
+
+  @@index([email])
+  @@index([status, showInShowcase])
+  @@index([nextDueDate])
+}
+
+model Contribution {
+  id              String             @id @default(cuid())
+  partnerId       String
+  partner         Partner            @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  amountEtb       Int
+  method          PaymentMethod      @default(CBE)
+  referenceNumber String?
+  paidAt          DateTime           @default(now())
+  status          ContributionStatus @default(PENDING)
+  note            String?
+  verifiedByEmail String?
+  verifiedAt      DateTime?
+  receipt         ContributionReceipt?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([partnerId, status])
+  @@index([paidAt])
+}
+
+model ContributionReceipt {
+  id             String       @id @default(cuid())
+  contributionId String       @unique
+  contribution   Contribution @relation(fields: [contributionId], references: [id], onDelete: Cascade)
+  fileName       String
+  mimeType       String
+  sizeBytes      Int
+  data           Bytes
+  createdAt      DateTime     @default(now())
+}
+
+model ReminderLog {
+  id             String                 @id @default(cuid())
+  partnerId      String
+  partner        Partner                @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  channel        ReminderChannel        @default(EMAIL)
+  type           ReminderType
+  recipientEmail String
+  subject        String
+  status         ReminderDeliveryStatus @default(SENT)
+  errorMessage   String?
+  sentAt         DateTime               @default(now())
+
+  @@index([partnerId, type, sentAt])
+}
+
+model PartnershipUpdate {
+  id          String         @id @default(cuid())
+  title       String
+  category    UpdateCategory @default(ANNOUNCEMENT)
+  summary     String
+  content     String
+  isPublished Boolean        @default(true)
+  publishedAt DateTime       @default(now())
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model PartnershipConfig {
+  id                  String   @id @default("default")
+  targetPartnersCount Int      @default(100)
+  bankName            String   @default("Commercial Bank of Ethiopia (CBE)")
+  accountNumber       String   @default("1000626655247")
+  accountHolder       String   @default("Focus Ministry ASTU")
+  contactPhones       String   @default("+251903721164 / +251960379119")
+  updatedAt           DateTime @updatedAt
+}

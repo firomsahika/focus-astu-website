@@ -48,7 +48,7 @@ export default function WellGo() {
                         >
                             <Sparkles size={14} /> Class of 2026
                         </motion.div>
-                        <h2 className="text-4xl md:text-6xl font-black text-brand-navy tracking-tighter leading-[0.85]">
+                        <h2 className="text-3xl md:text-4xl font-black text-brand-navy tracking-tight leading-tight">
                             COLLECTION OF
                             <br /> <span className='text-brand-gold'>EVENTS</span>
                         </h2>

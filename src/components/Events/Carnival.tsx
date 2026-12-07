@@ -23,7 +23,7 @@ export default function Carnival() {
                     </div>
 
                     <span className="text-brand-gold font-black tracking-[0.4em] text-[10px] uppercase mb-4 block">Unity in Joy</span>
-                    <h2 className="text-5xl md:text-6xl font-black text-brand-navy tracking-tighter mb-6">
+                    <h2 className="text-3xl md:text-4xl font-black text-brand-navy tracking-tight mb-6">
                         BRETHREN <span className="text-brand-gold italic">CARNIVAL</span>
                     </h2>
                     <p className="text-brand-navy/60 text-sm md:text-base leading-relaxed mb-8 italic">

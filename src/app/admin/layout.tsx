@@ -2,10 +2,23 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, LayoutDashboard, LogOut, ShieldCheck, UserCircle2 } from "lucide-react";
+import {
+  BellRing,
+  HandCoins,
+  Handshake,
+  LayoutDashboard,
+  LogOut,
+  Megaphone,
+  ShieldCheck,
+  UserCircle2,
+} from "lucide-react";
 
 const adminNavItems = [
-  { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/dashboard", label: "Registrations", icon: LayoutDashboard },
+  { href: "/admin/partners", label: "Partners", icon: Handshake },
+  { href: "/admin/contributions", label: "Contributions", icon: HandCoins },
+  { href: "/admin/reminders", label: "Reminders", icon: BellRing },
+  { href: "/admin/updates", label: "Updates & Config", icon: Megaphone },
   { href: "/admin/profile", label: "Profile", icon: UserCircle2 },
 ];
 

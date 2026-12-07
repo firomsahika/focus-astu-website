@@ -122,7 +122,7 @@ export default function MinistryTeams() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                         transition={{ delay: 0.2 }}
-                        className="text-4xl md:text-5xl font-black text-white tracking-tighter"
+                        className="text-3xl md:text-4xl font-black text-white tracking-tight"
                     >
                         Our <span className="text-brand-gold italic">Active Units</span>
                     </motion.h2>

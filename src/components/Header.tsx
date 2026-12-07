@@ -42,7 +42,7 @@ export default function Header() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center space-x-8">
+        <nav className="hidden md:flex items-center space-x-6 lg:space-x-8">
           {NAV_LINKS.map((link) => {
             const isActive = pathname === link.href; //
 
@@ -65,13 +65,25 @@ export default function Header() {
             );
           })}
           <Link
+            href="/partnership"
+            title="Partnership and support registration"
+            className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider border-2 transition-all transform hover:scale-105 active:scale-95 ${
+              pathname === "/partnership" || pathname.startsWith("/partnership/")
+                ? "border-brand-gold bg-brand-gold text-brand-navy shadow-md shadow-brand-gold/20"
+                : "border-brand-gold text-brand-gold hover:bg-brand-gold hover:text-brand-navy"
+            }`}
+          >
+            PARTNERSHIP
+          </Link>
+          <Link
             href="/register"
-            className={`px-6 py-2 rounded-full text-xs font-bold transition-all transform hover:scale-105 active:scale-95 ${isScrolled
+            title="Fresh or new student registration"
+            className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all transform hover:scale-105 active:scale-95 ${isScrolled
               ? "bg-brand-gold text-brand-navy shadow-md"
               : "bg-white text-brand-navy"
               }`}
           >
-            REGISTER
+            STUDENT REGISTER
           </Link>
         </nav>
 
@@ -111,11 +123,18 @@ export default function Header() {
                 );
               })}
               <Link
+                href="/partnership"
+                className="w-full py-4 border-2 border-brand-gold text-brand-gold text-center rounded-xl font-black tracking-widest uppercase text-sm hover:bg-brand-gold hover:text-brand-navy transition-colors"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
+                PARTNERSHIP &amp; SUPPORT
+              </Link>
+              <Link
                 href="/register"
                 className="w-full py-4 bg-brand-gold text-brand-navy text-center rounded-xl font-black tracking-widest uppercase text-sm"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
-                REGISTER
+                NEW STUDENT REGISTER
               </Link>
             </div>
           </motion.div>

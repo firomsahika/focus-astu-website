@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
 export default function AdminProfilePage() {
   const router = useRouter();
@@ -99,8 +100,9 @@ export default function AdminProfilePage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-brand-gold px-4 py-3 font-bold text-brand-navy transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-gold px-4 py-3 font-bold text-brand-navy transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-70"
           >
+            {loading && <Loader2 size={16} className="animate-spin" />}
             {loading ? "Updating..." : "Update password"}
           </button>
         </form>

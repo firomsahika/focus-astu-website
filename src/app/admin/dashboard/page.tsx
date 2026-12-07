@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BarChart3, LayoutDashboard, UserCircle2 } from "lucide-react";
+import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 type Registration = {
   id: string;
@@ -76,7 +77,7 @@ export default function AdminDashboardPage() {
   }
 
   if (loading) {
-    return <div className="min-h-screen bg-brand-navy px-6 py-28 text-white">Loading...</div>;
+    return <LoadingSpinner label="Loading registrations..." />;
   }
 
   return (

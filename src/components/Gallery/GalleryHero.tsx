@@ -40,7 +40,7 @@ export default function GalleryHero() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
-          className="text-5xl md:text-8xl font-black text-white tracking-tighter mb-4"
+          className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight mb-4"
         >
           OUR <span className="text-brand-gold italic">JOURNEY</span>
         </motion.h1>

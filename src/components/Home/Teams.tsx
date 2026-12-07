@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import {
   Music, Flame, Palette, Heart, HandHelping,
   ScanEye, Users, BookOpen, GraduationCap,
-  Stethoscope, Globe, ChevronRight, Sparkles,
+  Stethoscope, Globe, ChevronRight, Sparkles, HandCoins,
   LucideIcon
 } from "lucide-react";
 
@@ -53,6 +53,11 @@ const DATA = {
       icon: Globe,
       desc: "Coordinating Gospel missions and outreach in different places."
     },
+    {
+      name: "Fundraising",
+      icon: HandCoins,
+      desc: "Raising funds and mobilizing financial partnerships to support missions, ministry needs, and grow the finances of FOCUS ASTU."
+    },
   ]
 };
 
@@ -84,7 +89,7 @@ export default function FellowshipStructure() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.1 }}
-                className="text-4xl md:text-5xl font-black text-white"
+                className="text-3xl md:text-4xl font-black text-white"
               >
                 Our <span className="text-brand-gold italic">Teams</span>
               </motion.h2>
@@ -118,7 +123,7 @@ export default function FellowshipStructure() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: 0.1 }}
-                className="text-4xl md:text-5xl font-black text-white"
+                className="text-3xl md:text-4xl font-black text-white"
               >
                 Our <span className="text-brand-gold italic">Coordinators</span>
               </motion.h2>
@@ -177,7 +182,7 @@ function CoordinatorCard({ item, index }: ComponentProps) {
         </div>
         <div>
           <h3 className="text-2xl font-black text-white mb-3 flex items-center gap-3 italic uppercase">
-            {item.name} <span className="text-[10px] not-italic tracking-[0.3em] text-brand-gold bg-brand-gold/10 px-2 py-1 rounded">Office</span>
+            {item.name} <span className="text-[10px] not-italic tracking-[0.3em] text-brand-gold bg-brand-gold/10 px-2 py-1 rounded">Coordinators</span>
           </h3>
           <p className="text-brand-cream/70 leading-relaxed font-medium text-sm md:text-base">
             {item.desc}

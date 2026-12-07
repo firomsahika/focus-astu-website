@@ -27,7 +27,7 @@ export default function AboutHero() {
                 <motion.h1
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: 0, opacity: 1 }}
-                    className="text-5xl md:text-8xl font-black text-white tracking-tighter mb-6"
+                    className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight mb-6"
                 >
                     WHO WE <span className="text-brand-gold italic">ARE</span>
                 </motion.h1>

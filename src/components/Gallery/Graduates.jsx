@@ -32,7 +32,7 @@ export default function Graduates() {
             <div className="container mx-auto px-6">
                 <div className="mb-12 text-center md:text-left">
                     <span className="text-brand-gold font-black tracking-[0.4em] text-[10px] uppercase">FOCUS ASTU Graduates</span>
-                    <h2 className="text-4xl md:text-5xl font-black text-white tracking-tighter mt-1 uppercase">
+                    <h2 className="text-3xl md:text-4xl font-black text-white tracking-tight mt-1 uppercase">
                         OUR <span className="text-brand-gold italic">GRADUATES</span>
                     </h2>
                 </div>
