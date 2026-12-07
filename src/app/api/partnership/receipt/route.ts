@@ -38,6 +38,7 @@ export async function GET(request: Request) {
     headers: {
       "Content-Type": contribution.receipt.mimeType,
       "Content-Disposition": `inline; filename="${contribution.receipt.fileName}"`,
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=300",
     },
   });

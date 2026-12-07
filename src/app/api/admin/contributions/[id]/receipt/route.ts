@@ -27,6 +27,7 @@ export async function GET(
     headers: {
       "Content-Type": receipt.mimeType,
       "Content-Disposition": `inline; filename="${receipt.fileName}"`,
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=300",
     },
   });

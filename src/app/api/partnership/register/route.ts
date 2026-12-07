@@ -177,7 +177,7 @@ export async function POST(request: Request) {
         amountEtb: data.amountEtb,
         isCustomAmount,
         status: "ACTIVE",
-        showInShowcase: true,
+        showInShowcase: data.showInShowcase,
         startDate: now,
         nextDueDate,
         manageToken,

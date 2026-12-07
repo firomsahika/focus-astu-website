@@ -55,24 +55,35 @@ export async function GET() {
     let yellowCount = 0;
     let redCount = 0;
 
-    const leaderboard = partners
-      .map((partner) => {
-        const participation = getParticipationStatus(
-          {
-            status: partner.status,
-            startDate: partner.startDate,
-            nextDueDate: partner.nextDueDate,
-            lastContributionAt: partner.lastContributionAt,
-            hasPendingContribution: partner.contributions.length > 0,
-          },
-          now
-        );
+    const participationById = new Map<
+      string,
+      ReturnType<typeof getParticipationStatus>
+    >();
 
-        if (partner.status === "ACTIVE") {
-          if (participation.level === "green") greenCount += 1;
-          else if (participation.level === "yellow") yellowCount += 1;
-          else redCount += 1;
-        }
+    for (const partner of partners) {
+      const participation = getParticipationStatus(
+        {
+          status: partner.status,
+          startDate: partner.startDate,
+          nextDueDate: partner.nextDueDate,
+          lastContributionAt: partner.lastContributionAt,
+          hasPendingContribution: partner.contributions.length > 0,
+        },
+        now
+      );
+      participationById.set(partner.id, participation);
+
+      if (partner.status === "ACTIVE") {
+        if (participation.level === "green") greenCount += 1;
+        else if (participation.level === "yellow") yellowCount += 1;
+        else redCount += 1;
+      }
+    }
+
+    const leaderboard = partners
+      .filter((partner) => partner.showInShowcase)
+      .map((partner) => {
+        const participation = participationById.get(partner.id)!;
 
         return {
           id: partner.id,

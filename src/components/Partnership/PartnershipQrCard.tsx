@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
 import { Check, Copy, Download, Printer, QrCode } from "lucide-react";
 
@@ -24,12 +24,21 @@ function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
+const subscribeNoop = () => () => {};
+const getServerDefaultUrl = () => DEFAULT_PARTNERSHIP_URL;
+
 export function PartnershipQrCard({
   editable = false,
 }: {
   editable?: boolean;
 }) {
-  const [targetUrl, setTargetUrl] = useState<string>(getDefaultUrl);
+  const defaultOriginUrl = useSyncExternalStore(
+    subscribeNoop,
+    getDefaultUrl,
+    getServerDefaultUrl
+  );
+  const [customTargetUrl, setCustomTargetUrl] = useState<string | null>(null);
+  const targetUrl = customTargetUrl ?? defaultOriginUrl;
   const [scanPrompt, setScanPrompt] = useState<string>(
     "Scan to Join FOCUS ASTU Partnership"
   );
@@ -211,7 +220,7 @@ export function PartnershipQrCard({
             <input
               type="url"
               value={targetUrl}
-              onChange={(e) => setTargetUrl(e.target.value)}
+              onChange={(e) => setCustomTargetUrl(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2 text-xs text-white outline-none focus:border-brand-gold"
             />
           </div>
