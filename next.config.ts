@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
-  serverExternalPackages: ["@prisma/client", "@prisma/adapter-neon", "ws"],
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-neon", "ws", "nodemailer"],
   images: {
     domains: ["images.unsplash.com", "images.pexels.com",],
   },

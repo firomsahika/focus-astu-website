@@ -1,3 +1,4 @@
+import nodemailer from "nodemailer";
 import {
   DEFAULT_PARTNERSHIP_CONFIG,
   FREQUENCY_META,
@@ -40,26 +41,19 @@ export function getAppBaseUrl(): string {
   return "http://localhost:3000";
 }
 
-export async function sendPartnershipEmail({
+async function sendViaResend({
   to,
   subject,
   html,
   text,
 }: SendEmailParams): Promise<EmailSendResult> {
   const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    return { ok: false, error: "RESEND_API_KEY is not configured." };
+  }
+
   const from =
     process.env.EMAIL_FROM || "FOCUS ASTU Partnership <onboarding@resend.dev>";
-
-  if (!apiKey) {
-    console.warn("RESEND_API_KEY is not configured. Email skipped:", {
-      to,
-      subject,
-    });
-    return {
-      ok: false,
-      error: "RESEND_API_KEY is not configured.",
-    };
-  }
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -96,9 +90,100 @@ export async function sendPartnershipEmail({
   } catch (error) {
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Failed to send email.",
+      error: error instanceof Error ? error.message : "Failed to send via Resend.",
     };
   }
+}
+
+async function sendViaSmtp({
+  to,
+  subject,
+  html,
+  text,
+}: SendEmailParams): Promise<EmailSendResult> {
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+
+  if (!user || !pass) {
+    return { ok: false, error: "SMTP_USER / SMTP_PASS is not configured." };
+  }
+
+  const host = process.env.SMTP_HOST || "smtp.gmail.com";
+  const port = Number(process.env.SMTP_PORT || 465);
+  const secure = process.env.SMTP_SECURE
+    ? process.env.SMTP_SECURE === "true"
+    : port === 465;
+  const from =
+    process.env.SMTP_FROM ||
+    (process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes("resend.dev")
+      ? process.env.EMAIL_FROM
+      : `FOCUS ASTU Partnership <${user}>`);
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure,
+      auth: { user, pass },
+    });
+
+    const info = await transporter.sendMail({
+      from,
+      to,
+      subject,
+      html,
+      text,
+    });
+
+    return {
+      ok: true,
+      providerId: info.messageId,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Failed to send via SMTP.",
+    };
+  }
+}
+
+export async function sendPartnershipEmail(
+  params: SendEmailParams
+): Promise<EmailSendResult> {
+  const hasResend = Boolean(process.env.RESEND_API_KEY);
+  const hasSmtp = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+
+  if (!hasResend && !hasSmtp) {
+    console.warn("No email provider configured. Email skipped:", {
+      to: params.to,
+      subject: params.subject,
+    });
+    return {
+      ok: false,
+      error:
+        "No email provider configured (set RESEND_API_KEY or SMTP_USER/SMTP_PASS).",
+    };
+  }
+
+  if (hasResend) {
+    const resendResult = await sendViaResend(params);
+    if (resendResult.ok || !hasSmtp) {
+      return resendResult;
+    }
+
+    console.warn("Resend failed, falling back to SMTP:", resendResult.error);
+    const smtpResult = await sendViaSmtp(params);
+    if (smtpResult.ok) {
+      return smtpResult;
+    }
+
+    return {
+      ok: false,
+      error: `Resend: ${resendResult.error}; SMTP fallback: ${smtpResult.error}`,
+    };
+  }
+
+  return sendViaSmtp(params);
 }
 
 type EmailTemplateContext = {
