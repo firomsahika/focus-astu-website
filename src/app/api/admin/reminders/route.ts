@@ -140,7 +140,7 @@ export async function POST(request: Request) {
       message:
         failedCount === 0
           ? `Sent ${sentCount} reminder email(s).`
-          : `Sent ${sentCount} email(s), ${failedCount} failed (check RESEND_API_KEY and reminder logs).`,
+          : `Sent ${sentCount} email(s), ${failedCount} failed (check SMTP_USER / SMTP_PASS and reminder logs).`,
     });
   } catch (error) {
     console.error("Admin reminders POST error:", error);
