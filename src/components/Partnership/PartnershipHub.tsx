@@ -479,6 +479,22 @@ export default function PartnershipHub() {
       {/* REGISTRATION & CONTRIBUTION OPTIONS */}
       <section id="join-partnership" className="px-6 py-20">
         <div className="mx-auto max-w-6xl">
+          {/* Scripture Verse Banner */}
+          <div className="mb-10 rounded-3xl border border-brand-gold/25 bg-white/[0.04] p-6 text-center backdrop-blur-md sm:p-8">
+            <p className="mx-auto max-w-3xl font-serif text-base italic leading-relaxed text-slate-100 sm:text-xl">
+              &ldquo;Namni adduma addaan garaa duuba yookiis giddiidhaan utuu hin
+              ta&apos;in, akka garaa isaatti murtoo godhetti kennuutu isaaf
+              ta&apos;a; Waaqayyo nama gammachuudhaan kennu in jaallata.&rdquo;
+            </p>
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <div className="h-[1px] w-8 bg-brand-gold/30" />
+              <span className="text-xs font-bold uppercase tracking-[0.25em] text-brand-gold">
+                2 Qor. 9:7
+              </span>
+              <div className="h-[1px] w-8 bg-brand-gold/30" />
+            </div>
+          </div>
+
           <div className="grid overflow-hidden rounded-[2rem] bg-white text-brand-navy shadow-2xl lg:grid-cols-[0.9fr_1.25fr]">
             {/* Left Info & Bank Account Panel */}
             <div className="flex flex-col justify-between bg-slate-950 p-8 text-white sm:p-10">
