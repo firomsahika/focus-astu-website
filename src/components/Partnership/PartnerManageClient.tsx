@@ -26,11 +26,13 @@ import {
 } from "@/lib/partnership";
 import { ParticipationBadge } from "@/components/Partnership/ParticipationBadge";
 import { ReceiptUploadField } from "@/components/Partnership/ReceiptUploadField";
+import { CopyAccountButton } from "@/components/Partnership/CopyAccountButton";
 
 type ManagePayload = {
   partner: {
     id: string;
     fullName: string;
+    showcaseName: string | null;
     email: string;
     frequency: ContributionFrequencyValue;
     amountEtb: number;
@@ -81,6 +83,7 @@ export default function PartnerManageClient() {
   const [frequency, setFrequency] =
     useState<ContributionFrequencyValue>("MONTHLY");
   const [amountEtb, setAmountEtb] = useState<number>(500);
+  const [showcaseName, setShowcaseName] = useState<string>("");
   const [showInShowcase, setShowInShowcase] = useState<boolean>(true);
   const [savingPledge, setSavingPledge] = useState(false);
   const [pledgeFeedback, setPledgeFeedback] = useState("");
@@ -115,6 +118,7 @@ export default function PartnerManageClient() {
       setData(json as ManagePayload);
       setFrequency(json.partner.frequency);
       setAmountEtb(json.partner.amountEtb);
+      setShowcaseName(json.partner.showcaseName || "");
       setShowInShowcase(Boolean(json.partner.showInShowcase));
       setReceiptAmount(String(json.partner.amountEtb));
       setError("");
@@ -150,6 +154,7 @@ export default function PartnerManageClient() {
         setData(json as ManagePayload);
         setFrequency(json.partner.frequency);
         setAmountEtb(json.partner.amountEtb);
+        setShowcaseName(json.partner.showcaseName || "");
         setShowInShowcase(Boolean(json.partner.showInShowcase));
         setReceiptAmount(String(json.partner.amountEtb));
         setError("");
@@ -178,6 +183,7 @@ export default function PartnerManageClient() {
           token,
           frequency,
           amountEtb,
+          showcaseName,
           showInShowcase,
         }),
       });
@@ -325,9 +331,12 @@ export default function PartnerManageClient() {
                 CBE Account
               </p>
             </div>
-            <p className="mt-2 font-mono text-xl font-black text-white">
-              {bankConfig.accountNumber}
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="font-mono text-xl font-black text-white">
+                {bankConfig.accountNumber}
+              </p>
+              <CopyAccountButton accountNumber={bankConfig.accountNumber} />
+            </div>
             <p className="mt-1 text-xs text-slate-200">
               {bankConfig.accountHolder}
             </p>
@@ -346,10 +355,16 @@ export default function PartnerManageClient() {
                 Record a Manual Transfer
               </h2>
             </div>
-            <p className="text-xs text-slate-300">
-              Already transferred to CBE {bankConfig.accountNumber}? Upload a
-              screenshot or PDF of your transaction so leadership can verify and
-              update your participation badge.
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
+              <span>Already transferred to CBE</span>
+              <CopyAccountButton
+                accountNumber={bankConfig.accountNumber}
+                variant="inline"
+              />
+              <span>
+                ? Upload a screenshot or PDF of your transaction so leadership
+                can verify and update your participation badge.
+              </span>
             </p>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -488,6 +503,20 @@ export default function PartnerManageClient() {
               />
             </div>
 
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-300">
+                Name on Partner Board (Optional)
+              </label>
+              <input
+                type="text"
+                maxLength={80}
+                value={showcaseName}
+                onChange={(e) => setShowcaseName(e.target.value)}
+                placeholder="Leave blank to use your full name"
+                className="w-full rounded-xl border border-white/10 bg-slate-950/60 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-gold"
+              />
+            </div>
+
             <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
               <input
                 type="checkbox"
@@ -524,10 +553,13 @@ export default function PartnerManageClient() {
             Your Contribution History
           </h2>
           {partner.contributions.length === 0 ? (
-            <p className="text-sm text-slate-400">
-              No contributions logged yet. Once you transfer to CBE{" "}
-              {bankConfig.accountNumber}, upload your transaction screenshot
-              above.
+            <p className="flex flex-wrap items-center gap-1.5 text-sm text-slate-400">
+              <span>No contributions logged yet. Once you transfer to CBE</span>
+              <CopyAccountButton
+                accountNumber={bankConfig.accountNumber}
+                variant="inline"
+              />
+              <span>, upload your transaction screenshot above.</span>
             </p>
           ) : (
             <div className="overflow-x-auto">

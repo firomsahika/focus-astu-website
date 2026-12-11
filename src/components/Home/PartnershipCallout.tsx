@@ -35,6 +35,18 @@ export default function PartnershipCallout() {
               support campus evangelism, fellowship house rental, discipleship,
               and student ministry.
             </p>
+
+            <blockquote className="mt-5 rounded-2xl border border-brand-gold/20 bg-slate-950/50 p-4 text-left">
+              <p className="font-serif text-sm italic leading-relaxed text-slate-200">
+                &ldquo;Namni adduma addaan garaa duuba yookiis giddiidhaan utuu
+                hin ta&apos;in, akka garaa isaatti murtoo godhetti kennuutu
+                isaaf ta&apos;a; Waaqayyo nama gammachuudhaan kennu in
+                jaallata.&rdquo;
+              </p>
+              <footer className="mt-2 text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
+                2 Qor. 9:7
+              </footer>
+            </blockquote>
           </div>
 
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row md:flex-col">

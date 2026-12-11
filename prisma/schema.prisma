@@ -83,6 +83,7 @@ enum UpdateCategory {
 model Partner {
   id                         String                @id @default(cuid())
   fullName                   String
+  showcaseName               String?
   email                      String
   phoneNumber                String
   tgUsername                 String?

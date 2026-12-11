@@ -79,6 +79,7 @@ export async function POST(request: Request) {
       const formData = await request.formData();
       rawPayload = {
         fullName: formData.get("fullName"),
+        showcaseName: formData.get("showcaseName") ?? "",
         email: formData.get("email"),
         phoneNumber: formData.get("phoneNumber"),
         tgUsername: formData.get("tgUsername") ?? "",
@@ -191,6 +192,7 @@ export async function POST(request: Request) {
     const partner = await prisma.partner.create({
       data: {
         fullName: data.fullName,
+        showcaseName: data.showcaseName || null,
         email: normalizedEmail,
         phoneNumber: data.phoneNumber,
         tgUsername: data.tgUsername || null,

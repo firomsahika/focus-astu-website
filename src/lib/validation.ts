@@ -26,6 +26,7 @@ export const adminPasswordSchema = z
 
 export const partnerRegistrationSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required."),
+  showcaseName: z.string().trim().max(80).optional().default(""),
   email: z.string().trim().email("Enter a valid email address."),
   phoneNumber: z.string().trim().min(7, "Phone number is required."),
   tgUsername: z.string().trim().optional().default(""),
@@ -60,6 +61,7 @@ export const partnerManageUpdateSchema = z.object({
     .max(10000000, "Please enter a valid ETB amount.")
     .optional(),
   isCustomAmount: z.boolean().optional(),
+  showcaseName: z.string().trim().max(80).optional(),
   showInShowcase: z.boolean().optional(),
 });
 
