@@ -79,6 +79,7 @@ export async function POST(request: Request) {
       const formData = await request.formData();
       rawPayload = {
         fullName: formData.get("fullName"),
+        showcaseName: formData.get("showcaseName") ?? "",
         email: formData.get("email"),
         phoneNumber: formData.get("phoneNumber"),
         tgUsername: formData.get("tgUsername") ?? "",
@@ -135,6 +136,27 @@ export async function POST(request: Request) {
     ]);
 
     if (existingPartner && existingPartner.status !== "INACTIVE") {
+      const cooldownCutoff = new Date(Date.now() - 2 * 60 * 1000);
+      const recentWelcome = await prisma.reminderLog.findFirst({
+        where: {
+          partnerId: existingPartner.id,
+          type: "WELCOME",
+          status: "SENT",
+          sentAt: { gte: cooldownCutoff },
+        },
+        select: { id: true },
+      });
+
+      if (recentWelcome) {
+        return NextResponse.json(
+          {
+            error:
+              "This email is already registered as a partner. Please check your inbox for your manage link (another link can be requested after 2 minutes).",
+          },
+          { status: 409 }
+        );
+      }
+
       after(async () => {
         await sendAndLogWelcomeEmail({
           partnerId: existingPartner.id,
@@ -170,6 +192,7 @@ export async function POST(request: Request) {
     const partner = await prisma.partner.create({
       data: {
         fullName: data.fullName,
+        showcaseName: data.showcaseName || null,
         email: normalizedEmail,
         phoneNumber: data.phoneNumber,
         tgUsername: data.tgUsername || null,

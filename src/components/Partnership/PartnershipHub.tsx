@@ -5,9 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Building2,
-  Check,
   CheckCircle2,
-  Copy,
   Flame,
   HeartHandshake,
   Home,
@@ -37,6 +35,7 @@ import {
 import { ParticipationBadge } from "@/components/Partnership/ParticipationBadge";
 import { PartnershipQrCard } from "@/components/Partnership/PartnershipQrCard";
 import { ReceiptUploadField } from "@/components/Partnership/ReceiptUploadField";
+import { CopyAccountButton } from "@/components/Partnership/CopyAccountButton";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 
 type OverviewResponse = {
@@ -104,7 +103,6 @@ export default function PartnershipHub() {
 
   const [levelFilter, setLevelFilter] = useState<"all" | ParticipationLevel>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [copiedAccount, setCopiedAccount] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
 
   // Registration form state
@@ -113,6 +111,7 @@ export default function PartnershipHub() {
   const [selectedPreset, setSelectedPreset] = useState<number | "OTHER">(500);
   const [customAmount, setCustomAmount] = useState("");
   const [fullName, setFullName] = useState("");
+  const [showcaseName, setShowcaseName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [tgUsername, setTgUsername] = useState("");
@@ -185,16 +184,6 @@ export default function PartnershipHub() {
     }
   }
 
-  async function handleCopyAccount() {
-    try {
-      await navigator.clipboard.writeText(bankConfig.accountNumber);
-      setCopiedAccount(true);
-      setTimeout(() => setCopiedAccount(false), 2000);
-    } catch {
-      // Ignore clipboard failure
-    }
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError("");
@@ -209,6 +198,7 @@ export default function PartnershipHub() {
     try {
       const formData = new FormData();
       formData.append("fullName", fullName);
+      formData.append("showcaseName", showcaseName);
       formData.append("email", email);
       formData.append("phoneNumber", phoneNumber);
       formData.append("tgUsername", tgUsername);
@@ -239,6 +229,7 @@ export default function PartnershipHub() {
 
       setRegistrationResult(data as RegistrationResult);
       setFullName("");
+      setShowcaseName("");
       setEmail("");
       setPhoneNumber("");
       setTgUsername("");
@@ -310,6 +301,22 @@ export default function PartnershipHub() {
               evangelism, discipleship, fellowship house rental, and student
               ministry.
             </p>
+
+            {/* Scripture Verse Banner at Top */}
+            <div className="mt-8 rounded-2xl border border-brand-gold/25 bg-white/[0.04] p-5 backdrop-blur-md sm:p-6">
+              <p className="font-serif text-base italic leading-relaxed text-slate-100 sm:text-lg">
+                &ldquo;Namni adduma addaan garaa duuba yookiis giddiidhaan utuu
+                hin ta&apos;in, akka garaa isaatti murtoo godhetti kennuutu
+                isaaf ta&apos;a; Waaqayyo nama gammachuudhaan kennu in
+                jaallata.&rdquo;
+              </p>
+              <div className="mt-3 flex items-center gap-3">
+                <div className="h-[1px] w-8 bg-brand-gold/30" />
+                <span className="text-xs font-bold uppercase tracking-[0.25em] text-brand-gold">
+                  2 Qor. 9:7
+                </span>
+              </div>
+            </div>
 
             <div className="mt-8 flex flex-wrap gap-4">
               <a
@@ -512,14 +519,7 @@ export default function PartnershipHub() {
                         {bankConfig.accountNumber}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyAccount()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-gold hover:text-brand-navy"
-                    >
-                      {copiedAccount ? <Check size={14} /> : <Copy size={14} />}
-                      {copiedAccount ? "Copied" : "Copy"}
-                    </button>
+                    <CopyAccountButton accountNumber={bankConfig.accountNumber} />
                   </div>
                   <p className="mt-3 text-sm text-slate-200">
                     Account Name:{" "}
@@ -575,13 +575,15 @@ export default function PartnershipHub() {
                     <p className="font-semibold text-brand-navy">
                       Next Step: Complete Transfer via CBE
                     </p>
-                    <p className="mt-1 text-slate-600">
-                      Account:{" "}
-                      <span className="font-mono font-bold text-brand-navy">
-                        {registrationResult.bankConfig.accountNumber}
-                      </span>{" "}
-                      ({registrationResult.bankConfig.accountHolder})
-                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-slate-600">
+                      <span>Account:</span>
+                      <CopyAccountButton
+                        accountNumber={registrationResult.bankConfig.accountNumber}
+                        variant="inline"
+                        theme="light"
+                      />
+                      <span>({registrationResult.bankConfig.accountHolder})</span>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap gap-3">
@@ -695,6 +697,27 @@ export default function PartnershipHub() {
                         placeholder="Enter your full name"
                         className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-brand-navy outline-none focus:border-brand-gold"
                       />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="mb-1.5 block text-sm font-semibold text-brand-navy">
+                        Name on Partner Participation Board{" "}
+                        <span className="text-xs font-normal text-slate-400">
+                          (Optional)
+                        </span>
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={showcaseName}
+                        onChange={(e) => setShowcaseName(e.target.value)}
+                        placeholder="Leave blank to use your full name, or enter a display name (e.g. Abebe B. / Family)"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-brand-navy outline-none focus:border-brand-gold"
+                      />
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        This is the name displayed publicly on the Partner
+                        Participation Board.
+                      </p>
                     </div>
 
                     <div>

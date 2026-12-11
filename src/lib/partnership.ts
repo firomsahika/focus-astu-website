@@ -34,25 +34,25 @@ export const FREQUENCY_META: Record<
     label: "Monthly",
     shortLabel: "Monthly",
     months: 1,
-    presets: [100, 300, 500, 1000, 1500, 2000, 5000],
+    presets: [200, 500, 1000, 1500, 2000, 3000, 5000],
   },
   EVERY_3_MONTHS: {
     label: "Every 3 Months",
     shortLabel: "3 Months",
     months: 3,
-    presets: [300, 500, 1000, 1500, 2000, 5000, 8000],
+    presets: [500, 1000, 1500, 2000, 3000, 5000, 10000],
   },
   EVERY_6_MONTHS: {
     label: "Every 6 Months",
     shortLabel: "6 Months",
     months: 6,
-    presets: [500, 1000, 1500, 2000, 3000, 5000, 10000],
+    presets: [1000, 2000, 3000, 5000, 10000, 15000],
   },
   YEARLY: {
     label: "Yearly",
     shortLabel: "Yearly",
     months: 12,
-    presets: [1000, 2000, 5000, 10000, 15000],
+    presets: [2000, 5000, 10000, 15000, 20000],
   },
 };
 

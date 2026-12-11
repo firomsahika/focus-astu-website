@@ -25,6 +25,7 @@ export async function GET() {
         select: {
           id: true,
           fullName: true,
+          showcaseName: true,
           affiliation: true,
           graduationBatch: true,
           frequency: true,
@@ -87,7 +88,7 @@ export async function GET() {
 
         return {
           id: partner.id,
-          fullName: partner.fullName,
+          fullName: partner.showcaseName?.trim() || partner.fullName,
           affiliation: partner.affiliation,
           graduationBatch: partner.graduationBatch,
           frequency: partner.frequency,

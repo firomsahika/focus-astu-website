@@ -1,3 +1,4 @@
+import nodemailer, { type Transporter } from "nodemailer";
 import {
   DEFAULT_PARTNERSHIP_CONFIG,
   FREQUENCY_META,
@@ -40,65 +41,116 @@ export function getAppBaseUrl(): string {
   return "http://localhost:3000";
 }
 
-export async function sendPartnershipEmail({
+async function sendViaSmtp({
   to,
   subject,
   html,
   text,
 }: SendEmailParams): Promise<EmailSendResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from =
-    process.env.EMAIL_FROM || "FOCUS ASTU Partnership <onboarding@resend.dev>";
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
 
-  if (!apiKey) {
-    console.warn("RESEND_API_KEY is not configured. Email skipped:", {
+  if (!user || !pass) {
+    console.warn("SMTP email is not configured. Email skipped:", {
       to,
       subject,
     });
     return {
       ok: false,
-      error: "RESEND_API_KEY is not configured.",
+      error: "SMTP email is not configured (set SMTP_USER and SMTP_PASS).",
     };
   }
 
+  const host = process.env.SMTP_HOST || "smtp.gmail.com";
+  const port = Number(process.env.SMTP_PORT || 465);
+  const secure = process.env.SMTP_SECURE
+    ? process.env.SMTP_SECURE === "true"
+    : port === 465;
+  const from =
+    process.env.SMTP_FROM ||
+    (process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes("resend.dev")
+      ? process.env.EMAIL_FROM
+      : `FOCUS ASTU Partnership <${user}>`);
+
+  const transporter = getSmtpTransporter({ host, port, secure, user, pass });
+
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject,
-        html,
-        text,
-      }),
+    const info = await transporter.sendMail({
+      from,
+      to,
+      subject,
+      html,
+      text,
     });
-
-    const data = (await response.json().catch(() => ({}))) as {
-      id?: string;
-      message?: string;
-    };
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        error: data.message || `Resend returned status ${response.status}`,
-      };
-    }
 
     return {
       ok: true,
-      providerId: data.id,
+      providerId: info.messageId,
     };
   } catch (error) {
+    clearSmtpTransporter();
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Failed to send email.",
+      error: error instanceof Error ? error.message : "Failed to send via SMTP.",
     };
   }
+}
+
+type SmtpConfig = {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+};
+
+const globalForSmtp = globalThis as typeof globalThis & {
+  __focusSmtpPool?: {
+    key: string;
+    transporter: Transporter;
+  };
+};
+
+function getSmtpTransporter(config: SmtpConfig): Transporter {
+  const key = `${config.host}:${config.port}:${config.secure}:${config.user}`;
+  const cached = globalForSmtp.__focusSmtpPool;
+  if (cached && cached.key === key) {
+    return cached.transporter;
+  }
+
+  if (cached) {
+    cached.transporter.close();
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.user, pass: config.pass },
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 100,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+  });
+
+  globalForSmtp.__focusSmtpPool = { key, transporter };
+  return transporter;
+}
+
+function clearSmtpTransporter() {
+  const cached = globalForSmtp.__focusSmtpPool;
+  if (cached) {
+    cached.transporter.close();
+    delete globalForSmtp.__focusSmtpPool;
+  }
+}
+
+export async function sendPartnershipEmail(
+  params: SendEmailParams
+): Promise<EmailSendResult> {
+  return sendViaSmtp(params);
 }
 
 type EmailTemplateContext = {

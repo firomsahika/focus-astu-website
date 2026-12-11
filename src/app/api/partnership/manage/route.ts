@@ -81,6 +81,7 @@ export async function GET(request: Request) {
       partner: {
         id: partner.id,
         fullName: partner.fullName,
+        showcaseName: partner.showcaseName,
         email: partner.email,
         affiliation: partner.affiliation,
         graduationBatch: partner.graduationBatch,
@@ -253,6 +254,9 @@ export async function PATCH(request: Request) {
         frequency: nextFrequency,
         amountEtb: nextAmount,
         isCustomAmount,
+        ...(parsed.data.showcaseName !== undefined
+          ? { showcaseName: parsed.data.showcaseName || null }
+          : {}),
         showInShowcase: parsed.data.showInShowcase ?? existing.showInShowcase,
         ...(frequencyChanged
           ? {
@@ -271,6 +275,7 @@ export async function PATCH(request: Request) {
       partner: {
         frequency: updated.frequency,
         amountEtb: updated.amountEtb,
+        showcaseName: updated.showcaseName,
         status: updated.status,
         showInShowcase: updated.showInShowcase,
         nextDueDate: updated.nextDueDate,

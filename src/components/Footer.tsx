@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Globe, Camera, Send, Mail, PhoneCall, MapPin } from "lucide-react";
+import { CopyAccountButton } from "@/components/Partnership/CopyAccountButton";
 
 export default function Footer() {
   return (
@@ -47,8 +48,16 @@ export default function Footer() {
               <li className="flex items-center space-x-3 text-brand-cream/40">
                 <span>Want to Support Us?</span>
               </li>
-              <li className="flex flex-col items-center space-x-3 text-brand-cream/40">
-                <span>CBE: 1000626655247(Focus Ministry ASTU)</span>
+              <li className="flex flex-col items-start space-y-2 text-brand-cream/60">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>CBE:</span>
+                  <CopyAccountButton
+                    accountNumber="1000626655247"
+                    variant="inline"
+                    theme="dark"
+                  />
+                  <span>(Focus Ministry ASTU)</span>
+                </div>
                 <span className="flex gap-2"><PhoneCall size={18} className="text-brand-gold  shrink-0" />Contact Us: +251903721164/+251960379119</span>
               </li>
 

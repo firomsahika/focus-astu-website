@@ -157,7 +157,7 @@ export default function AdminRemindersPage() {
           </h1>
           <p className="mt-1 text-xs text-slate-400">
             Daily automated reminders run via <code>/api/cron/reminders</code>{" "}
-            using Resend. Use this panel to trigger reminders or encouragement
+            using SMTP. Use this panel to trigger reminders or encouragement
             emails manually.
           </p>
         </div>
