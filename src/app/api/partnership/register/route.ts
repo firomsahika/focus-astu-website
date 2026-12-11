@@ -136,7 +136,7 @@ export async function POST(request: Request) {
     ]);
 
     if (existingPartner && existingPartner.status !== "INACTIVE") {
-      const cooldownCutoff = new Date(Date.now() - 10 * 60 * 1000);
+      const cooldownCutoff = new Date(Date.now() - 2 * 60 * 1000);
       const recentWelcome = await prisma.reminderLog.findFirst({
         where: {
           partnerId: existingPartner.id,
@@ -151,7 +151,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error:
-              "This email is already registered as a partner. Please check your inbox for your manage link (another link can be requested after 10 minutes).",
+              "This email is already registered as a partner. Please check your inbox for your manage link (another link can be requested after 2 minutes).",
           },
           { status: 409 }
         );
