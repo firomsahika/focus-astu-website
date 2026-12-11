@@ -62,7 +62,8 @@ async function sendViaSmtp({
   }
 
   const host = process.env.SMTP_HOST || "smtp.gmail.com";
-  const port = Number(process.env.SMTP_PORT || 465);
+  // Prefer 587/STARTTLS by default — more reliable than 465 on some hosts/networks.
+  const port = Number(process.env.SMTP_PORT || 587);
   const secure = process.env.SMTP_SECURE
     ? process.env.SMTP_SECURE === "true"
     : port === 465;
@@ -70,7 +71,7 @@ async function sendViaSmtp({
     process.env.SMTP_FROM ||
     (process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes("resend.dev")
       ? process.env.EMAIL_FROM
-      : `FOCUS ASTU Partnership <${user}>`);
+      : `FOCUS ASTU WEBSITE <${user}>`);
 
   const transporter = getSmtpTransporter({ host, port, secure, user, pass });
 
@@ -122,14 +123,22 @@ function getSmtpTransporter(config: SmtpConfig): Transporter {
     cached.transporter.close();
   }
 
+  // Avoid connection pooling on Vercel — frozen serverless instances leave stale sockets.
+  const usePool = process.env.VERCEL !== "1";
+
   const transporter = nodemailer.createTransport({
     host: config.host,
     port: config.port,
     secure: config.secure,
+    requireTLS: !config.secure && config.port === 587,
     auth: { user: config.user, pass: config.pass },
-    pool: true,
-    maxConnections: 3,
-    maxMessages: 100,
+    pool: usePool,
+    ...(usePool
+      ? {
+          maxConnections: 3,
+          maxMessages: 100,
+        }
+      : {}),
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 15_000,
