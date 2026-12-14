@@ -11,6 +11,16 @@ export function createManageToken(): string {
   return crypto.randomBytes(24).toString("hex");
 }
 
+export function normalizeManageToken(
+  rawToken: string | null | undefined
+): string {
+  if (!rawToken) return "";
+  return rawToken
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/[.,;)>\]"']+$/, "");
+}
+
 export async function getOrCreatePartnershipConfig() {
   const existing = await prisma.partnershipConfig.findUnique({
     where: { id: "default" },

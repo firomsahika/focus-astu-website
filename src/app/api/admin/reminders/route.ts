@@ -4,6 +4,7 @@ import { getCurrentAdmin } from "@/lib/auth";
 import { adminReminderSendSchema } from "@/lib/validation";
 import { getParticipationStatus } from "@/lib/partnership";
 import { dispatchPartnerReminderEmail } from "@/lib/partnership-reminders";
+import { getRequestBaseUrl } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -113,6 +114,7 @@ export async function POST(request: Request) {
     let sentCount = 0;
     let failedCount = 0;
     const now = new Date();
+    const baseUrl = getRequestBaseUrl(request);
 
     for (const partner of partners) {
       const reminderType =
@@ -125,6 +127,7 @@ export async function POST(request: Request) {
       const result = await dispatchPartnerReminderEmail({
         partner,
         type: reminderType,
+        baseUrl,
         customSubject: parsed.data.subject,
         customMessage: parsed.data.message,
       });
