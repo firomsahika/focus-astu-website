@@ -126,7 +126,7 @@ export const partnershipConfigSchema = z.object({
 });
 
 export const adminReminderSendSchema = z.object({
-  mode: z.enum(["DUE_REMINDER", "ENCOURAGEMENT"]),
+  mode: z.enum(["WELCOME", "DUE_REMINDER", "ENCOURAGEMENT"]),
   partnerIds: z.array(z.string().min(1)).min(1, "Select at least one partner."),
   subject: z.string().trim().optional().default(""),
   message: z.string().trim().optional().default(""),

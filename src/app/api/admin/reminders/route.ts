@@ -3,7 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentAdmin } from "@/lib/auth";
 import { adminReminderSendSchema } from "@/lib/validation";
 import { getParticipationStatus } from "@/lib/partnership";
-import { dispatchPartnerReminderEmail } from "@/lib/partnership-reminders";
+import {
+  dispatchPartnerReminderEmail,
+  sendAndLogWelcomeEmail,
+} from "@/lib/partnership-reminders";
+import { getOrCreatePartnershipConfig } from "@/lib/partnership-server";
 import { getRequestBaseUrl } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +27,12 @@ export async function GET() {
             where: { status: "PENDING" },
             select: { id: true },
             take: 1,
+          },
+          reminders: {
+            where: { type: "WELCOME" },
+            orderBy: { sentAt: "desc" },
+            take: 1,
+            select: { status: true },
           },
         },
         orderBy: { nextDueDate: "asc" },
@@ -49,6 +59,10 @@ export async function GET() {
       amountEtb: partner.amountEtb,
       nextDueDate: partner.nextDueDate,
       lastContributionAt: partner.lastContributionAt,
+      lastWelcomeStatus: (partner.reminders[0]?.status ?? "NONE") as
+        | "SENT"
+        | "FAILED"
+        | "NONE",
       participation: getParticipationStatus(
         {
           status: partner.status,
@@ -111,12 +125,37 @@ export async function POST(request: Request) {
       },
     });
 
+    const config =
+      parsed.data.mode === "WELCOME"
+        ? await getOrCreatePartnershipConfig()
+        : null;
+
     let sentCount = 0;
     let failedCount = 0;
     const now = new Date();
     const baseUrl = getRequestBaseUrl(request);
 
     for (const partner of partners) {
+      if (parsed.data.mode === "WELCOME" && config) {
+        const result = await sendAndLogWelcomeEmail({
+          partnerId: partner.id,
+          fullName: partner.fullName,
+          email: partner.email,
+          frequency: partner.frequency,
+          amountEtb: partner.amountEtb,
+          nextDueDate: partner.nextDueDate,
+          manageToken: partner.manageToken,
+          baseUrl,
+          bankName: config.bankName,
+          accountNumber: config.accountNumber,
+          accountHolder: config.accountHolder,
+          contactPhones: config.contactPhones,
+        });
+        if (result.ok) sentCount += 1;
+        else failedCount += 1;
+        continue;
+      }
+
       const reminderType =
         parsed.data.mode === "ENCOURAGEMENT"
           ? "ENCOURAGEMENT"
