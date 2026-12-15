@@ -104,7 +104,7 @@ export const adminContributionCreateSchema = z.object({
 
 export const adminContributionReviewSchema = z.object({
   id: z.string().min(1, "Contribution ID is required."),
-  status: z.enum(["VERIFIED", "REJECTED"]),
+  status: z.enum(["PENDING", "VERIFIED", "REJECTED"]),
   note: z.string().trim().max(500).optional(),
 });
 

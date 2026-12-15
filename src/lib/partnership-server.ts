@@ -66,3 +66,45 @@ export async function applyVerifiedContributionToPartner(params: {
     },
   });
 }
+
+/**
+ * Recomputes verified contribution counters, lastContributionAt, and nextDueDate
+ * from remaining VERIFIED contributions when a contribution is unverified or rejected.
+ */
+export async function recalculatePartnerContributionState(params: {
+  partnerId: string;
+  startDate: Date;
+  frequency: ContributionFrequencyValue;
+  tx?: Prisma.TransactionClient;
+}) {
+  const db = params.tx ?? prisma;
+  const verifiedContributions = await db.contribution.findMany({
+    where: {
+      partnerId: params.partnerId,
+      status: "VERIFIED",
+    },
+    orderBy: { paidAt: "asc" },
+    select: { paidAt: true },
+  });
+
+  let nextDueDate = calculateNextDueDate(params.startDate, params.frequency);
+  for (const entry of verifiedContributions) {
+    const anchorDate =
+      entry.paidAt > nextDueDate ? entry.paidAt : nextDueDate;
+    nextDueDate = calculateNextDueDate(anchorDate, params.frequency);
+  }
+
+  const lastContributionAt =
+    verifiedContributions.length > 0
+      ? verifiedContributions[verifiedContributions.length - 1].paidAt
+      : null;
+
+  return db.partner.update({
+    where: { id: params.partnerId },
+    data: {
+      verifiedContributionsCount: verifiedContributions.length,
+      lastContributionAt,
+      nextDueDate,
+    },
+  });
+}
