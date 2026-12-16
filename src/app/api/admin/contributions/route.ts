@@ -5,7 +5,10 @@ import {
   adminContributionCreateSchema,
   adminContributionReviewSchema,
 } from "@/lib/validation";
-import { applyVerifiedContributionToPartner } from "@/lib/partnership-server";
+import {
+  applyVerifiedContributionToPartner,
+  recalculatePartnerContributionState,
+} from "@/lib/partnership-server";
 
 export const dynamic = "force-dynamic";
 
@@ -156,6 +159,8 @@ export async function PATCH(request: Request) {
     }
 
     const wasAlreadyVerified = existing.status === "VERIFIED";
+    const isRevertingFromVerified =
+      wasAlreadyVerified && parsed.data.status !== "VERIFIED";
 
     const updated = await prisma.$transaction(async (tx) => {
       const next = await tx.contribution.update({
@@ -163,8 +168,9 @@ export async function PATCH(request: Request) {
         data: {
           status: parsed.data.status,
           note: parsed.data.note ?? existing.note,
-          verifiedByEmail: admin.email,
-          verifiedAt: new Date(),
+          verifiedByEmail:
+            parsed.data.status === "PENDING" ? null : admin.email,
+          verifiedAt: parsed.data.status === "PENDING" ? null : new Date(),
         },
       });
 
@@ -176,16 +182,12 @@ export async function PATCH(request: Request) {
           currentNextDueDate: existing.partner.nextDueDate,
           tx,
         });
-      } else if (
-        parsed.data.status === "REJECTED" &&
-        wasAlreadyVerified &&
-        existing.partner.verifiedContributionsCount > 0
-      ) {
-        await tx.partner.update({
-          where: { id: existing.partnerId },
-          data: {
-            verifiedContributionsCount: { decrement: 1 },
-          },
+      } else if (isRevertingFromVerified) {
+        await recalculatePartnerContributionState({
+          partnerId: existing.partnerId,
+          startDate: existing.partner.startDate,
+          frequency: existing.partner.frequency,
+          tx,
         });
       }
 

@@ -9,7 +9,10 @@ import {
   FREQUENCY_META,
   getParticipationStatus,
 } from "@/lib/partnership";
-import { getOrCreatePartnershipConfig } from "@/lib/partnership-server";
+import {
+  getOrCreatePartnershipConfig,
+  normalizeManageToken,
+} from "@/lib/partnership-server";
 import {
   parseUploadedReceipt,
   type ParsedReceiptUpload,
@@ -20,7 +23,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const token = searchParams.get("token")?.trim();
+    const token = normalizeManageToken(searchParams.get("token"));
 
     if (!token) {
       return NextResponse.json(
@@ -168,8 +171,9 @@ export async function PATCH(request: Request) {
         );
       }
 
+      const normalizedToken = normalizeManageToken(parsed.data.token);
       const partner = await prisma.partner.findUnique({
-        where: { manageToken: parsed.data.token },
+        where: { manageToken: normalizedToken },
       });
 
       if (!partner) {
@@ -227,8 +231,9 @@ export async function PATCH(request: Request) {
       );
     }
 
+    const normalizedToken = normalizeManageToken(parsed.data.token);
     const existing = await prisma.partner.findUnique({
-      where: { manageToken: parsed.data.token },
+      where: { manageToken: normalizedToken },
     });
 
     if (!existing) {

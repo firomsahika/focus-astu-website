@@ -11,6 +11,16 @@ export function createManageToken(): string {
   return crypto.randomBytes(24).toString("hex");
 }
 
+export function normalizeManageToken(
+  rawToken: string | null | undefined
+): string {
+  if (!rawToken) return "";
+  return rawToken
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/[.,;)>\]"']+$/, "");
+}
+
 export async function getOrCreatePartnershipConfig() {
   const existing = await prisma.partnershipConfig.findUnique({
     where: { id: "default" },
@@ -53,6 +63,48 @@ export async function applyVerifiedContributionToPartner(params: {
       lastContributionAt: params.paidAt,
       nextDueDate,
       verifiedContributionsCount: { increment: 1 },
+    },
+  });
+}
+
+/**
+ * Recomputes verified contribution counters, lastContributionAt, and nextDueDate
+ * from remaining VERIFIED contributions when a contribution is unverified or rejected.
+ */
+export async function recalculatePartnerContributionState(params: {
+  partnerId: string;
+  startDate: Date;
+  frequency: ContributionFrequencyValue;
+  tx?: Prisma.TransactionClient;
+}) {
+  const db = params.tx ?? prisma;
+  const verifiedContributions = await db.contribution.findMany({
+    where: {
+      partnerId: params.partnerId,
+      status: "VERIFIED",
+    },
+    orderBy: { paidAt: "asc" },
+    select: { paidAt: true },
+  });
+
+  let nextDueDate = calculateNextDueDate(params.startDate, params.frequency);
+  for (const entry of verifiedContributions) {
+    const anchorDate =
+      entry.paidAt > nextDueDate ? entry.paidAt : nextDueDate;
+    nextDueDate = calculateNextDueDate(anchorDate, params.frequency);
+  }
+
+  const lastContributionAt =
+    verifiedContributions.length > 0
+      ? verifiedContributions[verifiedContributions.length - 1].paidAt
+      : null;
+
+  return db.partner.update({
+    where: { id: params.partnerId },
+    data: {
+      verifiedContributionsCount: verifiedContributions.length,
+      lastContributionAt,
+      nextDueDate,
     },
   });
 }

@@ -540,8 +540,15 @@ export default function PartnershipHub() {
                 </p>
                 <p className="mt-1 text-xs leading-5 text-slate-400">
                   Use the personal link sent to your welcome or reminder email
-                  to submit a CBE transfer reference or adjust your pledge.
+                  to upload a receipt or adjust your pledge.
                 </p>
+                <Link
+                  href="/partnership/manage"
+                  className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-brand-gold hover:underline"
+                >
+                  Lost your link? Request a fresh manage link
+                  <ArrowRight size={13} />
+                </Link>
               </div>
             </div>
 

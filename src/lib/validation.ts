@@ -76,6 +76,10 @@ export const partnerReceiptSubmissionSchema = z.object({
   note: z.string().trim().max(500).optional().default(""),
 });
 
+export const partnerResendLinkSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+});
+
 export const adminPartnerPatchSchema = z.object({
   id: z.string().min(1, "Partner ID is required."),
   status: z.enum(["ACTIVE", "PAUSED", "INACTIVE"]).optional(),
@@ -100,7 +104,7 @@ export const adminContributionCreateSchema = z.object({
 
 export const adminContributionReviewSchema = z.object({
   id: z.string().min(1, "Contribution ID is required."),
-  status: z.enum(["VERIFIED", "REJECTED"]),
+  status: z.enum(["PENDING", "VERIFIED", "REJECTED"]),
   note: z.string().trim().max(500).optional(),
 });
 
@@ -122,7 +126,7 @@ export const partnershipConfigSchema = z.object({
 });
 
 export const adminReminderSendSchema = z.object({
-  mode: z.enum(["DUE_REMINDER", "ENCOURAGEMENT"]),
+  mode: z.enum(["WELCOME", "DUE_REMINDER", "ENCOURAGEMENT"]),
   partnerIds: z.array(z.string().min(1)).min(1, "Select at least one partner."),
   subject: z.string().trim().optional().default(""),
   message: z.string().trim().optional().default(""),
