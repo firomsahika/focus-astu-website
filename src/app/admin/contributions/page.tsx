@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Download, Eye, HandCoins, Loader2, X, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  Eye,
+  HandCoins,
+  Loader2,
+  RotateCcw,
+  X,
+  XCircle,
+} from "lucide-react";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import {
   formatEtb,
@@ -125,7 +134,7 @@ export default function AdminContributionsPage() {
     };
   }, [router]);
 
-  async function handleReview(id: string, status: "VERIFIED" | "REJECTED") {
+  async function handleReview(id: string, status: ContributionStatusValue) {
     setReviewingId(id);
     try {
       const response = await fetch("/api/admin/contributions", {
@@ -136,7 +145,11 @@ export default function AdminContributionsPage() {
       });
 
       if (response.ok) {
-        setFeedback(`Contribution marked ${status.toLowerCase()}.`);
+        setFeedback(
+          status === "PENDING"
+            ? "Contribution unverified and moved back to pending."
+            : `Contribution marked ${status.toLowerCase()}.`
+        );
         await loadData();
       }
     } finally {
@@ -388,40 +401,60 @@ export default function AdminContributionsPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {item.status === "PENDING" ? (
-                      <div className="inline-flex gap-2">
-                        <button
-                          type="button"
-                          disabled={reviewingId === item.id}
-                          onClick={() => void handleReview(item.id, "VERIFIED")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500 hover:text-white disabled:opacity-50"
-                        >
-                          {reviewingId === item.id ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <CheckCircle2 size={13} />
-                          )}{" "}
-                          Verify
-                        </button>
-                        <button
-                          type="button"
-                          disabled={reviewingId === item.id}
-                          onClick={() => void handleReview(item.id, "REJECTED")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500 hover:text-white disabled:opacity-50"
-                        >
-                          {reviewingId === item.id ? (
-                            <Loader2 size={13} className="animate-spin" />
-                          ) : (
-                            <XCircle size={13} />
-                          )}{" "}
-                          Reject
-                        </button>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        {item.status !== "VERIFIED" && (
+                          <button
+                            type="button"
+                            disabled={reviewingId === item.id}
+                            onClick={() => void handleReview(item.id, "VERIFIED")}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500 hover:text-white disabled:opacity-50"
+                          >
+                            {reviewingId === item.id ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <CheckCircle2 size={13} />
+                            )}{" "}
+                            Verify
+                          </button>
+                        )}
+                        {item.status !== "PENDING" && (
+                          <button
+                            type="button"
+                            disabled={reviewingId === item.id}
+                            onClick={() => void handleReview(item.id, "PENDING")}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-400 hover:text-brand-navy disabled:opacity-50"
+                          >
+                            {reviewingId === item.id ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <RotateCcw size={13} />
+                            )}{" "}
+                            {item.status === "VERIFIED" ? "Unverify" : "To Pending"}
+                          </button>
+                        )}
+                        {item.status !== "REJECTED" && (
+                          <button
+                            type="button"
+                            disabled={reviewingId === item.id}
+                            onClick={() => void handleReview(item.id, "REJECTED")}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-200 hover:bg-rose-500 hover:text-white disabled:opacity-50"
+                          >
+                            {reviewingId === item.id ? (
+                              <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                              <XCircle size={13} />
+                            )}{" "}
+                            Reject
+                          </button>
+                        )}
                       </div>
-                    ) : (
-                      <span className="text-xs text-slate-400">
-                        {item.verifiedByEmail || "—"}
-                      </span>
-                    )}
+                      {item.status !== "PENDING" && item.verifiedByEmail && (
+                        <span className="text-[11px] text-slate-400">
+                          by {item.verifiedByEmail}
+                        </span>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))
@@ -488,8 +521,8 @@ export default function AdminContributionsPage() {
                 <Download size={14} /> Download File
               </a>
 
-              {previewReceipt.status === "PENDING" && (
-                <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {previewReceipt.status !== "VERIFIED" && (
                   <button
                     type="button"
                     onClick={() => {
@@ -500,6 +533,23 @@ export default function AdminContributionsPage() {
                   >
                     <CheckCircle2 size={14} /> Verify
                   </button>
+                )}
+                {previewReceipt.status !== "PENDING" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleReview(previewReceipt.id, "PENDING");
+                      setPreviewReceipt(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-brand-navy hover:bg-amber-300"
+                  >
+                    <RotateCcw size={14} />{" "}
+                    {previewReceipt.status === "VERIFIED"
+                      ? "Unverify (Pending)"
+                      : "Move to Pending"}
+                  </button>
+                )}
+                {previewReceipt.status !== "REJECTED" && (
                   <button
                     type="button"
                     onClick={() => {
@@ -510,8 +560,8 @@ export default function AdminContributionsPage() {
                   >
                     <XCircle size={14} /> Reject
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>

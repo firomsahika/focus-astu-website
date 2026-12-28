@@ -21,6 +21,7 @@ type QueuePartner = {
   frequency: ContributionFrequencyValue;
   amountEtb: number;
   nextDueDate: string;
+  lastWelcomeStatus?: "SENT" | "FAILED" | "NONE";
   participation: {
     level: ParticipationLevel;
     label: string;
@@ -114,7 +115,14 @@ export default function AdminRemindersPage() {
     setSelectedIds(dueIds);
   }
 
-  async function sendBatch(mode: "DUE_REMINDER" | "ENCOURAGEMENT") {
+  function selectNeedsWelcome() {
+    const failedIds = queue
+      .filter((p) => p.lastWelcomeStatus !== "SENT")
+      .map((p) => p.id);
+    setSelectedIds(failedIds);
+  }
+
+  async function sendBatch(mode: "WELCOME" | "DUE_REMINDER" | "ENCOURAGEMENT") {
     if (selectedIds.length === 0) {
       setFeedback("Select at least one partner first.");
       return;
@@ -123,21 +131,63 @@ export default function AdminRemindersPage() {
     setSending(true);
     setFeedback("");
 
-    const response = await fetch("/api/admin/reminders", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mode,
-        partnerIds: selectedIds,
-        ...(mode === "ENCOURAGEMENT" ? { subject, message } : {}),
-      }),
-    });
+    const chunkSize = 10;
+    let totalSent = 0;
+    let totalFailed = 0;
+    const total = selectedIds.length;
+    const totalBatches = Math.ceil(total / chunkSize);
 
-    const data = await response.json();
-    setSending(false);
-    setFeedback(data.message || data.error || "Done.");
-    await loadReminders();
+    try {
+      for (let i = 0; i < total; i += chunkSize) {
+        const batchIds = selectedIds.slice(i, i + chunkSize);
+        const batchNum = Math.floor(i / chunkSize) + 1;
+        if (totalBatches > 1) {
+          setFeedback(
+            `Sending batch ${batchNum} of ${totalBatches} (${Math.min(i + chunkSize, total)}/${total} partners)...`
+          );
+        }
+
+        const response = await fetch("/api/admin/reminders", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode,
+            partnerIds: batchIds,
+            ...(mode === "ENCOURAGEMENT" ? { subject, message } : {}),
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          setFeedback(
+            `${data.error || "Batch send interrupted."} Sent so far: ${totalSent}, Failed: ${totalFailed}.`
+          );
+          await loadReminders();
+          return;
+        }
+
+        totalSent += Number(data.sentCount || 0);
+        totalFailed += Number(data.failedCount || 0);
+
+        if (i + chunkSize < total) {
+          await new Promise((resolve) => setTimeout(resolve, 800));
+        }
+      }
+
+      setFeedback(
+        totalFailed === 0
+          ? `Sent ${totalSent} email(s) successfully.`
+          : `Sent ${totalSent} email(s), ${totalFailed} failed (check SMTP_USER / SMTP_PASS and reminder logs).`
+      );
+      await loadReminders();
+    } catch {
+      setFeedback(
+        `Network error while sending batch. Sent so far: ${totalSent}, Failed: ${totalFailed}.`
+      );
+    } finally {
+      setSending(false);
+    }
   }
 
   if (loading) {
@@ -165,6 +215,13 @@ export default function AdminRemindersPage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={selectNeedsWelcome}
+            className="rounded-xl border border-rose-400/40 bg-rose-400/10 px-3.5 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-400/20"
+          >
+            Select Failed / Unsent Welcome
+          </button>
+          <button
+            type="button"
             onClick={selectAttentionNeeded}
             className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-400/20"
           >
@@ -177,11 +234,31 @@ export default function AdminRemindersPage() {
           >
             Select All
           </button>
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
+            >
+              Clear
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={sending}
+            onClick={() => void sendBatch("WELCOME")}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-gold px-4 py-2 text-xs font-bold text-brand-navy hover:bg-white disabled:opacity-60"
+          >
+            {sending ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+            {sending
+              ? "Sending..."
+              : `Resend Welcome & Link (${selectedIds.length})`}
+          </button>
           <button
             type="button"
             disabled={sending}
             onClick={() => void sendBatch("DUE_REMINDER")}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-gold px-4 py-2 text-xs font-bold text-brand-navy hover:bg-white disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl border border-brand-gold/50 bg-brand-gold/15 px-4 py-2 text-xs font-bold text-brand-gold hover:bg-brand-gold hover:text-brand-navy disabled:opacity-60"
           >
             {sending ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
             {sending ? "Sending..." : `Send Due Reminder (${selectedIds.length})`}
@@ -204,6 +281,7 @@ export default function AdminRemindersPage() {
               <th className="px-4 py-3">Partner</th>
               <th className="px-4 py-3">Pledge</th>
               <th className="px-4 py-3">Next Due</th>
+              <th className="px-4 py-3">Welcome Email</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3 text-right">Telegram</th>
             </tr>
@@ -211,7 +289,7 @@ export default function AdminRemindersPage() {
           <tbody className="divide-y divide-white/10">
             {queue.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
                   No active partners in queue.
                 </td>
               </tr>
@@ -242,6 +320,23 @@ export default function AdminRemindersPage() {
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {new Date(partner.nextDueDate).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 font-semibold ${
+                        partner.lastWelcomeStatus === "SENT"
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : partner.lastWelcomeStatus === "FAILED"
+                            ? "bg-rose-500/15 text-rose-300"
+                            : "bg-slate-500/20 text-slate-300"
+                      }`}
+                    >
+                      {partner.lastWelcomeStatus === "SENT"
+                        ? "SENT"
+                        : partner.lastWelcomeStatus === "FAILED"
+                          ? "FAILED"
+                          : "NOT SENT"}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <ParticipationBadge

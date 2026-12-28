@@ -4,73 +4,21 @@ import { partnerRegistrationSchema } from "@/lib/validation";
 import {
   calculateNextDueDate,
   FREQUENCY_META,
-  type ContributionFrequencyValue,
 } from "@/lib/partnership";
 import {
   createManageToken,
   getOrCreatePartnershipConfig,
 } from "@/lib/partnership-server";
-import {
-  buildWelcomeEmail,
-  getAppBaseUrl,
-  sendPartnershipEmail,
-} from "@/lib/email";
+import { getRequestBaseUrl } from "@/lib/email";
+import { sendAndLogWelcomeEmail } from "@/lib/partnership-reminders";
 import {
   parseUploadedReceipt,
   type ParsedReceiptUpload,
 } from "@/lib/receipt-server";
 
-async function sendAndLogWelcomeEmail(params: {
-  partnerId: string;
-  fullName: string;
-  email: string;
-  frequency: ContributionFrequencyValue;
-  amountEtb: number;
-  nextDueDate: Date;
-  manageToken: string;
-  bankName: string;
-  accountNumber: string;
-  accountHolder: string;
-  contactPhones: string;
-}) {
-  const emailContent = buildWelcomeEmail({
-    fullName: params.fullName,
-    frequency: params.frequency,
-    amountEtb: params.amountEtb,
-    nextDueDate: params.nextDueDate,
-    manageToken: params.manageToken,
-    bankName: params.bankName,
-    accountNumber: params.accountNumber,
-    accountHolder: params.accountHolder,
-    contactPhones: params.contactPhones,
-  });
-
-  const emailResult = await sendPartnershipEmail({
-    to: params.email,
-    subject: emailContent.subject,
-    html: emailContent.html,
-    text: emailContent.text,
-  });
-
-  await prisma.reminderLog
-    .create({
-      data: {
-        partnerId: params.partnerId,
-        channel: "EMAIL",
-        type: "WELCOME",
-        recipientEmail: params.email,
-        subject: emailContent.subject,
-        status: emailResult.ok ? "SENT" : "FAILED",
-        errorMessage: emailResult.error || null,
-      },
-    })
-    .catch((logErr) => {
-      console.error("Failed to record welcome email log:", logErr);
-    });
-}
-
 export async function POST(request: Request) {
   try {
+    const baseUrl = getRequestBaseUrl(request);
     const contentType = request.headers.get("content-type") || "";
     let rawPayload: Record<string, unknown> = {};
     let uploadedReceipt: ParsedReceiptUpload | null = null;
@@ -166,6 +114,7 @@ export async function POST(request: Request) {
           amountEtb: existingPartner.amountEtb,
           nextDueDate: existingPartner.nextDueDate,
           manageToken: existingPartner.manageToken,
+          baseUrl,
           bankName: config.bankName,
           accountNumber: config.accountNumber,
           accountHolder: config.accountHolder,
@@ -239,6 +188,7 @@ export async function POST(request: Request) {
         amountEtb: partner.amountEtb,
         nextDueDate: partner.nextDueDate,
         manageToken: partner.manageToken,
+        baseUrl,
         bankName: config.bankName,
         accountNumber: config.accountNumber,
         accountHolder: config.accountHolder,
@@ -260,7 +210,7 @@ export async function POST(request: Request) {
           showInShowcase: partner.showInShowcase,
         },
         managePath: `/partnership/manage?token=${encodeURIComponent(partner.manageToken)}`,
-        manageUrl: `${getAppBaseUrl()}/partnership/manage?token=${encodeURIComponent(partner.manageToken)}`,
+        manageUrl: `${baseUrl}/partnership/manage?token=${encodeURIComponent(partner.manageToken)}`,
         bankConfig: {
           bankName: config.bankName,
           accountNumber: config.accountNumber,

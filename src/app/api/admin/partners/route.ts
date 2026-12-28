@@ -36,6 +36,7 @@ export async function GET() {
         nextDueDate: true,
         lastContributionAt: true,
         verifiedContributionsCount: true,
+        manageToken: true,
         createdAt: true,
         updatedAt: true,
         contributions: {

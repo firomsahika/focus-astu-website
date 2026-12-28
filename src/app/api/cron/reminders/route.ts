@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { dispatchPartnerReminderEmail } from "@/lib/partnership-reminders";
+import { getRequestBaseUrl } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
     let sent = 0;
     let skipped = 0;
     let failed = 0;
+    const baseUrl = getRequestBaseUrl(request);
 
     for (const partner of candidatePartners) {
       if (partner.contributions.length > 0) {
@@ -66,6 +68,7 @@ export async function GET(request: Request) {
       const result = await dispatchPartnerReminderEmail({
         partner,
         type: reminderType,
+        baseUrl,
       });
 
       if (result.ok) sent += 1;

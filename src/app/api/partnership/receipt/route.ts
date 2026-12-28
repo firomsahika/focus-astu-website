@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { normalizeManageToken } from "@/lib/partnership-server";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id")?.trim();
-  const token = searchParams.get("token")?.trim();
+  const token = normalizeManageToken(searchParams.get("token"));
 
   if (!id || !token) {
     return NextResponse.json(

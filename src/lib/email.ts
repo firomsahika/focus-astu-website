@@ -29,6 +29,9 @@ function escapeHtml(value: string): string {
 }
 
 export function getAppBaseUrl(): string {
+  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
   if (process.env.NEXT_PUBLIC_APP_URL) {
     return process.env.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
   }
@@ -39,6 +42,68 @@ export function getAppBaseUrl(): string {
     return `https://${process.env.VERCEL_URL}`;
   }
   return "http://localhost:3000";
+}
+
+export function getRequestBaseUrl(request?: Request): string {
+  if (request) {
+    const forwardedHost = request.headers
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      ?.trim();
+    const host =
+      forwardedHost || request.headers.get("host")?.split(",")[0]?.trim();
+
+    if (host && !host.startsWith("0.0.0.0")) {
+      const forwardedProto = request.headers
+        .get("x-forwarded-proto")
+        ?.split(",")[0]
+        ?.trim();
+      const isLocal =
+        host.startsWith("localhost") || host.startsWith("127.0.0.1");
+      const proto = forwardedProto || (isLocal ? "http" : "https");
+      return `${proto}://${host}`;
+    }
+
+    try {
+      const origin = new URL(request.url).origin;
+      if (origin && origin !== "null" && !origin.includes("0.0.0.0")) {
+        return origin.replace(/\/+$/, "");
+      }
+    } catch {
+      // Fall through to environment-based URL resolution.
+    }
+  }
+
+  return getAppBaseUrl();
+}
+
+function extractEmailAddress(headerValue: string): string {
+  const match = headerValue.match(/<([^>]+)>/);
+  return (match ? match[1] : headerValue).trim().toLowerCase();
+}
+
+function getEmailDomain(address: string): string {
+  const email = extractEmailAddress(address);
+  const atIndex = email.lastIndexOf("@");
+  return atIndex >= 0 ? email.slice(atIndex + 1) : "";
+}
+
+function resolveSmtpFrom(host: string, user: string): string {
+  if (process.env.SMTP_FROM) {
+    return process.env.SMTP_FROM;
+  }
+
+  const candidateEmailFrom = process.env.EMAIL_FROM;
+  if (
+    candidateEmailFrom &&
+    !candidateEmailFrom.includes("resend.dev") &&
+    (!host.toLowerCase().includes("gmail.com") ||
+      getEmailDomain(candidateEmailFrom) === getEmailDomain(user))
+  ) {
+    return candidateEmailFrom;
+  }
+
+  return `FOCUS ASTU Partnership <${user}>`;
 }
 
 async function sendViaSmtp({
@@ -67,17 +132,15 @@ async function sendViaSmtp({
   const secure = process.env.SMTP_SECURE
     ? process.env.SMTP_SECURE === "true"
     : port === 465;
-  const from =
-    process.env.SMTP_FROM ||
-    (process.env.EMAIL_FROM && !process.env.EMAIL_FROM.includes("resend.dev")
-      ? process.env.EMAIL_FROM
-      : `FOCUS ASTU WEBSITE <${user}>`);
+  const from = resolveSmtpFrom(host, user);
+  const replyTo = process.env.SMTP_REPLY_TO || extractEmailAddress(from);
 
   const transporter = getSmtpTransporter({ host, port, secure, user, pass });
 
   try {
     const info = await transporter.sendMail({
       from,
+      replyTo,
       to,
       subject,
       html,
@@ -168,25 +231,43 @@ type EmailTemplateContext = {
   amountEtb: number;
   nextDueDate: Date;
   manageToken: string;
+  baseUrl?: string;
   bankName?: string;
   accountNumber?: string;
   accountHolder?: string;
   contactPhones?: string;
 };
 
+export function buildManageUrl(manageToken: string, baseUrl?: string): string {
+  const origin = (baseUrl || getAppBaseUrl()).replace(/\/+$/, "");
+  return `${origin}/partnership/manage?token=${encodeURIComponent(manageToken)}`;
+}
+
+function renderManageLinkSection(manageUrl: string, buttonLabel: string): string {
+  return `
+    <p style="margin:20px 0;">
+      <a href="${escapeHtml(manageUrl)}" style="display:inline-block;background:#0B1221;color:#F5D06E;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">${escapeHtml(buttonLabel)}</a>
+    </p>
+    <p style="margin:12px 0 0;font-size:12px;color:#64748b;word-break:break-all;">
+      Direct link: <a href="${escapeHtml(manageUrl)}" style="color:#0B1221;">${escapeHtml(manageUrl)}</a>
+    </p>
+  `;
+}
+
 function renderEmailShell(title: string, bodyHtml: string): string {
   return `
-    <div style="background:#0B1221;padding:32px 16px;font-family:Inter,Arial,sans-serif;color:#1e293b;">
-      <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
-        <div style="background:#0B1221;padding:28px 28px 22px;border-bottom:4px solid #F5D06E;">
-          <p style="margin:0 0 6px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#F5D06E;font-weight:700;">FOCUS ASTU PARTNERSHIP</p>
-          <h1 style="margin:0;font-size:22px;line-height:1.3;color:#ffffff;">${escapeHtml(title)}</h1>
+    <div style="background:#f8fafc;padding:24px 12px;font-family:Inter,Arial,sans-serif;color:#1e293b;">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;">
+        <div style="background:#0B1221;padding:24px 26px 20px;border-bottom:4px solid #F5D06E;">
+          <p style="margin:0 0 6px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#F5D06E;font-weight:700;">FOCUS ASTU Partnership</p>
+          <h1 style="margin:0;font-size:21px;line-height:1.3;color:#ffffff;">${escapeHtml(title)}</h1>
         </div>
-        <div style="padding:28px;line-height:1.65;font-size:15px;color:#334155;">
+        <div style="padding:26px;line-height:1.65;font-size:15px;color:#334155;">
           ${bodyHtml}
-          <p style="margin:24px 0 0;font-size:13px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:16px;">
-            <strong>A Small Contribution, A Greater Impact!</strong><br/>
-            Together in Partnership. Together in Ministry. Together in Impact.
+          <p style="margin:24px 0 0;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:14px;">
+            <strong>A Small Contribution, A Greater Impact.</strong><br/>
+            Together in Partnership. Together in Ministry. Together in Impact.<br/>
+            <span style="display:inline-block;margin-top:6px;">You received this message because you registered with FOCUS ASTU Partnership.</span>
           </p>
         </div>
       </div>
@@ -205,11 +286,11 @@ function getBankBlock(ctx: EmailTemplateContext) {
 
   const html = `
     <div style="margin:20px 0;padding:16px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;">
-      <p style="margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0B1221;">Bank Transfer Details</p>
+      <p style="margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#0B1221;">Transfer Details</p>
       <p style="margin:0;font-size:14px;"><strong>Bank:</strong> ${escapeHtml(bankName)}</p>
       <p style="margin:4px 0 0;font-size:14px;"><strong>Account Number:</strong> ${escapeHtml(accountNumber)}</p>
       <p style="margin:4px 0 0;font-size:14px;"><strong>Account Name:</strong> ${escapeHtml(accountHolder)}</p>
-      <p style="margin:8px 0 0;font-size:13px;color:#64748b;">Questions? Contact: ${escapeHtml(contactPhones)}</p>
+      <p style="margin:8px 0 0;font-size:13px;color:#64748b;">Questions or support: ${escapeHtml(contactPhones)}</p>
     </div>
   `;
 
@@ -218,7 +299,7 @@ function getBankBlock(ctx: EmailTemplateContext) {
 }
 
 export function buildWelcomeEmail(ctx: EmailTemplateContext) {
-  const manageUrl = `${getAppBaseUrl()}/partnership/manage?token=${encodeURIComponent(ctx.manageToken)}`;
+  const manageUrl = buildManageUrl(ctx.manageToken, ctx.baseUrl);
   const freqLabel = FREQUENCY_META[ctx.frequency].label;
   const formattedAmount = formatEtb(ctx.amountEtb);
   const dueStr = ctx.nextDueDate.toLocaleDateString("en-US", {
@@ -228,23 +309,23 @@ export function buildWelcomeEmail(ctx: EmailTemplateContext) {
   });
   const bank = getBankBlock(ctx);
 
-  const subject = "Welcome to FOCUS ASTU Partnership!";
+  const subject = "Your FOCUS ASTU Partnership Details";
   const html = renderEmailShell(
     "Thank You for Standing With FOCUS ASTU",
     `
       <p style="margin-top:0;">Dear ${escapeHtml(ctx.fullName)},</p>
       <p>Thank you for joining <strong>FOCUS ASTU Partnership</strong>. Your commitment helps strengthen students spiritually, support evangelism, sustain our fellowship house, and advance God's work on campus.</p>
-      <p><strong>Your Pledge Summary:</strong><br/>
+      <p><strong>Your Commitment Summary:</strong><br/>
       Frequency: ${escapeHtml(freqLabel)}<br/>
       Contribution: ${escapeHtml(formattedAmount)}<br/>
       First Cycle Date: ${escapeHtml(dueStr)}</p>
       ${bank.html}
-      <p>After making your transfer, you can submit your transaction reference or update your pledge anytime using your personal partnership link:</p>
-      <p style="margin:20px 0;"><a href="${escapeHtml(manageUrl)}" style="display:inline-block;background:#0B1221;color:#F5D06E;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">Manage My Partnership</a></p>
+      <p>After making your transfer, you can upload your receipt or update your commitment anytime using your personal partnership page:</p>
+      ${renderManageLinkSection(manageUrl, "Manage My Partnership")}
     `
   );
 
-  const text = `Dear ${ctx.fullName},\n\nThank you for joining FOCUS ASTU Partnership!\n\nPledge: ${formattedAmount} (${freqLabel})\n\n${bank.text}\n\nSubmit your payment reference or manage your partnership:\n${manageUrl}\n\nA Small Contribution, A Greater Impact!`;
+  const text = `Dear ${ctx.fullName},\n\nThank you for joining FOCUS ASTU Partnership.\n\nCommitment: ${formattedAmount} (${freqLabel})\nFirst Cycle Date: ${dueStr}\n\n${bank.text}\n\nUpload your receipt or manage your partnership at the link below:\n\n${manageUrl}\n\nA Small Contribution, A Greater Impact.`;
 
   return { subject, html, text };
 }
@@ -253,7 +334,7 @@ export function buildReminderEmail(
   ctx: EmailTemplateContext,
   type: "UPCOMING" | "DUE"
 ) {
-  const manageUrl = `${getAppBaseUrl()}/partnership/manage?token=${encodeURIComponent(ctx.manageToken)}`;
+  const manageUrl = buildManageUrl(ctx.manageToken, ctx.baseUrl);
   const freqLabel = FREQUENCY_META[ctx.frequency].label;
   const formattedAmount = formatEtb(ctx.amountEtb);
   const dueStr = ctx.nextDueDate.toLocaleDateString("en-US", {
@@ -265,26 +346,26 @@ export function buildReminderEmail(
 
   const isUpcoming = type === "UPCOMING";
   const subject = isUpcoming
-    ? "Friendly Reminder: Upcoming FOCUS ASTU Partnership Contribution"
-    : "FOCUS ASTU Partnership Reminder — Thank You for Your Faithfulness";
+    ? "Upcoming FOCUS ASTU Partnership Cycle"
+    : "FOCUS ASTU Partnership Cycle Update";
 
   const leadParagraph = isUpcoming
     ? `This is a gentle reminder that your <strong>${escapeHtml(freqLabel)}</strong> partnership contribution of <strong>${escapeHtml(formattedAmount)}</strong> is coming up on <strong>${escapeHtml(dueStr)}</strong>.`
-    : `Your <strong>${escapeHtml(freqLabel)}</strong> partnership contribution of <strong>${escapeHtml(formattedAmount)}</strong> (scheduled for <strong>${escapeHtml(dueStr)}</strong>) is ready for this cycle. Thank you for standing faithfully with FOCUS ASTU!`;
+    : `Your <strong>${escapeHtml(freqLabel)}</strong> partnership contribution of <strong>${escapeHtml(formattedAmount)}</strong> (scheduled for <strong>${escapeHtml(dueStr)}</strong>) is ready for this cycle. Thank you for standing faithfully with FOCUS ASTU.`;
 
   const html = renderEmailShell(
-    isUpcoming ? "Upcoming Partnership Reminder" : "Partnership Contribution Reminder",
+    isUpcoming ? "Upcoming Partnership Cycle" : "Partnership Cycle Update",
     `
       <p style="margin-top:0;">Dear ${escapeHtml(ctx.fullName)},</p>
       <p>${leadParagraph}</p>
       <p>What may seem small in one person's hands becomes a great blessing when we give together. Thank you for investing in the spiritual growth of ASTU students.</p>
       ${bank.html}
-      <p>Once you transfer, please record your reference number or adjust your pledge anytime here:</p>
-      <p style="margin:20px 0;"><a href="${escapeHtml(manageUrl)}" style="display:inline-block;background:#0B1221;color:#F5D06E;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">Submit Transfer / Manage Pledge</a></p>
+      <p>Once you transfer, please upload your receipt or adjust your commitment anytime here:</p>
+      ${renderManageLinkSection(manageUrl, "Upload Receipt / Manage Commitment")}
     `
   );
 
-  const text = `Dear ${ctx.fullName},\n\nYour ${freqLabel} FOCUS ASTU Partnership contribution of ${formattedAmount} (due ${dueStr}) is ${isUpcoming ? "coming up soon" : "ready for this cycle"}.\n\n${bank.text}\n\nSubmit transfer reference or manage your pledge:\n${manageUrl}`;
+  const text = `Dear ${ctx.fullName},\n\nYour ${freqLabel} FOCUS ASTU Partnership contribution of ${formattedAmount} (due ${dueStr}) is ${isUpcoming ? "coming up soon" : "ready for this cycle"}.\n\n${bank.text}\n\nUpload your receipt or manage your commitment:\n\n${manageUrl}`;
 
   return { subject, html, text };
 }
@@ -294,8 +375,9 @@ export function buildEncouragementEmail(params: {
   subject: string;
   message: string;
   manageToken: string;
+  baseUrl?: string;
 }) {
-  const manageUrl = `${getAppBaseUrl()}/partnership/manage?token=${encodeURIComponent(params.manageToken)}`;
+  const manageUrl = buildManageUrl(params.manageToken, params.baseUrl);
   const paragraphs = params.message
     .split(/\n+/)
     .filter(Boolean)
@@ -307,11 +389,11 @@ export function buildEncouragementEmail(params: {
     `
       <p style="margin-top:0;">Dear ${escapeHtml(params.fullName)},</p>
       ${paragraphs}
-      <p style="margin:20px 0;"><a href="${escapeHtml(manageUrl)}" style="display:inline-block;background:#0B1221;color:#F5D06E;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;">View My Partnership</a></p>
+      ${renderManageLinkSection(manageUrl, "View My Partnership")}
     `
   );
 
-  const text = `Dear ${params.fullName},\n\n${params.message}\n\nManage your partnership: ${manageUrl}`;
+  const text = `Dear ${params.fullName},\n\n${params.message}\n\nManage your partnership:\n\n${manageUrl}`;
 
   return { subject: params.subject, html, text };
 }

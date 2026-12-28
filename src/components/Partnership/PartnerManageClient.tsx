@@ -10,6 +10,7 @@ import {
   Eye,
   Landmark,
   Loader2,
+  Mail,
   Receipt,
   Settings2,
 } from "lucide-react";
@@ -73,7 +74,11 @@ type ManagePayload = {
 
 export default function PartnerManageClient() {
   const searchParams = useSearchParams();
-  const token = searchParams.get("token") || "";
+  const rawToken = searchParams.get("token") || "";
+  const token = rawToken
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/[.,;)>\]"']+$/, "");
 
   const [data, setData] = useState<ManagePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,6 +100,12 @@ export default function PartnerManageClient() {
   const [receiptNote, setReceiptNote] = useState("");
   const [submittingReceipt, setSubmittingReceipt] = useState(false);
   const [receiptFeedback, setReceiptFeedback] = useState("");
+
+  // Manage link recovery state
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [resendingLink, setResendingLink] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState("");
+  const [resendOk, setResendOk] = useState(false);
 
   const loadManageData = useCallback(async () => {
     if (!token) {
@@ -243,6 +254,41 @@ export default function PartnerManageClient() {
     }
   }
 
+  async function handleResendLink(e: React.FormEvent) {
+    e.preventDefault();
+    if (!recoveryEmail.trim()) return;
+
+    setResendingLink(true);
+    setResendFeedback("");
+    setResendOk(false);
+
+    try {
+      const response = await fetch("/api/partnership/resend-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: recoveryEmail.trim() }),
+      });
+      const json = await response.json();
+      if (!response.ok) {
+        setResendFeedback(
+          json.error || "Unable to send manage link. Please try again."
+        );
+        return;
+      }
+
+      setResendOk(true);
+      setResendFeedback(
+        json.message ||
+          "Your personal manage link has been sent to your email."
+      );
+      setRecoveryEmail("");
+    } catch {
+      setResendFeedback("Network error while sending link. Please try again.");
+    } finally {
+      setResendingLink(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-brand-navy px-6 py-36 text-white">
@@ -254,14 +300,71 @@ export default function PartnerManageClient() {
   }
 
   if (error || !data) {
+    const hasToken = Boolean(token);
     return (
       <div className="min-h-screen bg-brand-navy px-6 py-36 text-white">
-        <div className="mx-auto max-w-xl rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8">
-          <h1 className="text-2xl font-bold">Partnership Link Not Found</h1>
-          <p className="mt-2 text-sm text-rose-100">{error}</p>
+        <div
+          className={`mx-auto max-w-xl rounded-3xl border p-8 ${
+            hasToken
+              ? "border-rose-500/30 bg-rose-500/10"
+              : "border-white/15 bg-white/5"
+          }`}
+        >
+          <h1 className="text-2xl font-bold">
+            {hasToken ? "Partnership Link Not Found" : "Find Your Partnership Link"}
+          </h1>
+          <p className="mt-2 text-sm text-slate-200">
+            {hasToken
+              ? error
+              : "Enter the email address you registered with to receive a fresh link to manage your partnership."}
+          </p>
+
+          <form onSubmit={handleResendLink} className="mt-6 space-y-3 rounded-2xl border border-white/10 bg-slate-950/60 p-5">
+            <label
+              htmlFor="recovery-email"
+              className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-gold"
+            >
+              <Mail size={14} />
+              Request a Fresh Manage Link
+            </label>
+            <p className="text-xs leading-5 text-slate-300">
+              Enter your registered email address and we&apos;ll send your
+              personal manage link (remember to also check Spam/Promotions if
+              it doesn&apos;t appear in your main inbox).
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="recovery-email"
+                type="email"
+                required
+                value={recoveryEmail}
+                onChange={(e) => setRecoveryEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="flex-1 rounded-xl border border-white/15 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-brand-gold focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={resendingLink}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gold px-4 py-2.5 text-sm font-bold text-brand-navy transition hover:bg-amber-300 disabled:opacity-60"
+              >
+                {resendingLink && <Loader2 size={15} className="animate-spin" />}
+                {resendingLink ? "Sending..." : "Send Link"}
+              </button>
+            </div>
+            {resendFeedback && (
+              <p
+                className={`text-xs ${
+                  resendOk ? "text-emerald-300" : "text-rose-200"
+                }`}
+              >
+                {resendFeedback}
+              </p>
+            )}
+          </form>
+
           <Link
             href="/partnership"
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand-gold px-5 py-3 text-sm font-bold text-brand-navy"
+            className="mt-6 inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
           >
             <ArrowLeft size={16} />
             Back to Partnership

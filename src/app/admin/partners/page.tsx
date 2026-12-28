@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Check,
   Eye,
   EyeOff,
   Handshake,
+  Link2,
   Loader2,
   PlusCircle,
   QrCode,
@@ -40,6 +42,7 @@ type AdminPartner = {
   showInShowcase: boolean;
   nextDueDate: string;
   verifiedContributionsCount: number;
+  manageToken: string;
   participation: {
     level: ParticipationLevel;
     label: string;
@@ -56,6 +59,7 @@ export default function AdminPartnersPage() {
   const [statusMessage, setStatusMessage] = useState("");
   const [showQrPanel, setShowQrPanel] = useState(false);
   const [busyPartnerId, setBusyPartnerId] = useState<string | null>(null);
+  const [copiedPartnerId, setCopiedPartnerId] = useState<string | null>(null);
 
   // Quick contribution modal state
   const [logPartner, setLogPartner] = useState<AdminPartner | null>(null);
@@ -128,6 +132,20 @@ export default function AdminPartnersPage() {
       }
     } finally {
       setBusyPartnerId(null);
+    }
+  }
+
+  async function copyManageLink(partner: AdminPartner) {
+    const url = `${window.location.origin}/partnership/manage?token=${encodeURIComponent(partner.manageToken)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedPartnerId(partner.id);
+      setStatusMessage(`Copied manage link for ${partner.fullName}.`);
+      setTimeout(() => {
+        setCopiedPartnerId((curr) => (curr === partner.id ? null : curr));
+      }, 2500);
+    } catch {
+      setStatusMessage("Unable to copy manage link.");
     }
   }
 
@@ -362,6 +380,25 @@ export default function AdminPartnersPage() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void copyManageLink(partner)}
+                        title="Copy partner's personal manage link"
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-brand-gold hover:text-brand-gold"
+                      >
+                        {copiedPartnerId === partner.id ? (
+                          <>
+                            <Check size={13} className="text-emerald-400" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Link2 size={13} />
+                            Copy Link
+                          </>
+                        )}
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => {
